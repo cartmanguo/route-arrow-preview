@@ -449,7 +449,7 @@ const I18N = {
     descPlanC: '保持 13pt 爬坡色+2pt白边 · 仅替换新几何引擎',
     titlePlanA: '方案 A：内嵌 › + 单焦点',
     badgePlanA: '最清爽',
-    descPlanAOn: '全线内嵌白色 › · 仅高亮下一组（9.5pt 瘦身）',
+    descPlanAOn: '全线内嵌白色 › · 仅高亮下一组（9.5pt 瘦身 + 起点箭）',
     descPlanAOff: '无内嵌 › · 仅高亮下一组（9.5pt 瘦身 + 起点箭）',
     titlePlanB: '方案 B：瘦身复合弯箭',
     badgePlanB: '无内嵌 ›',
@@ -505,7 +505,7 @@ const I18N = {
     descPlanC: 'Exact 13pt climb + 2pt outline · Unified 2D geometry engine',
     titlePlanA: 'Plan A: Inline › + Focus',
     badgePlanA: 'Cleanest',
-    descPlanAOn: 'Full-route inline white › · Single next-maneuver arrow (9.5pt)',
+    descPlanAOn: 'Full-route inline white › · Single next-maneuver arrow (9.5pt + start)',
     descPlanAOff: 'No inline › · Single next-maneuver arrow (9.5pt + start)',
     titlePlanB: 'Plan B: Slim Compound',
     badgePlanB: 'No Inline ›',
@@ -2233,7 +2233,7 @@ function renderAll() {
         document.getElementById('descPlanA').textContent = showChevrons ? t('descPlanAOn') : t('descPlanAOff');
         return solveUnifiedLayout(routeData, userDist, project, mpp, {
           maxClusters: 1,
-          includeStartArrow: !showChevrons,
+          includeStartArrow: true,
           includeInlineChevrons: showChevrons,
           allowHeadOnlyFallback: !showChevrons,
           headLength: 9.5,
