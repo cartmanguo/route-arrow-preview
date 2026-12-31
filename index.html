@@ -1,0 +1,2473 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Apple Watch 路线转弯箭头方案对比预览（master / 当前分支 / C / A / B）</title>
+  <meta property="og:title" content="Apple Watch 路线转弯箭头方案对比预览" />
+  <meta property="og:description" content="交互式五表盘同步对比预览：master 原版 / 当前分支 / 方案 C / 方案 A / 方案 B，支持 10 种典型路线拓扑与缩放拖拽。" />
+  <style>
+    :root {
+      color-scheme: light dark;
+      --background: #f8fafc;
+      --foreground: #0f172a;
+      --card: #ffffff;
+      --border: #e2e8f0;
+      --muted-foreground: #64748b;
+      --primary: #2563eb;
+      --primary-foreground: #ffffff;
+      --primary-15: rgba(37, 99, 235, 0.15);
+      --primary-45: rgba(37, 99, 235, 0.45);
+      --secondary: #f1f5f9;
+      --accent: #f1f5f9;
+      --success: #16a34a;
+      --success-15: rgba(22, 163, 74, 0.15);
+      --warning: #d97706;
+      --warning-15: rgba(217, 119, 6, 0.15);
+      --error: #dc2626;
+    }
+    @media (prefers-color-scheme: dark) {
+      :root {
+        --background: #0b0e14;
+        --foreground: #f1f5f9;
+        --card: #131822;
+        --border: #263042;
+        --muted-foreground: #94a3b8;
+        --primary: #3b82f6;
+        --primary-foreground: #ffffff;
+        --primary-15: rgba(59, 130, 246, 0.18);
+        --primary-45: rgba(59, 130, 246, 0.48);
+        --secondary: #1e2636;
+        --accent: #1e2636;
+        --success: #4ade80;
+        --success-15: rgba(74, 222, 128, 0.16);
+        --warning: #fbbf24;
+        --warning-15: rgba(251, 191, 36, 0.16);
+        --error: #f87171;
+      }
+    }
+
+    *, *::before, *::after {
+      box-sizing: border-box;
+      border: 0 solid var(--border);
+    }
+    html {
+      line-height: 1.5;
+      -webkit-text-size-adjust: 100%;
+    }
+    body {
+      margin: 0;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", "Helvetica Neue", Arial, sans-serif;
+      line-height: inherit;
+    }
+    h1, p { margin: 0; }
+    button, input {
+      font-family: inherit;
+      font-size: 100%;
+      line-height: inherit;
+      color: inherit;
+      margin: 0;
+      padding: 0;
+    }
+    button {
+      background-color: transparent;
+      background-image: none;
+      cursor: pointer;
+    }
+    canvas { display: block; }
+
+    /* Self-contained utility styles (replacing external Tailwind CDN) */
+    .antialiased { -webkit-font-smoothing: antialiased; -moz-osx-font-smoothing: grayscale; }
+    .p-0 { padding: 0; }
+    .p-2 { padding: 0.5rem; }
+    .p-3 { padding: 0.75rem; }
+    .p-3\.5 { padding: 0.875rem; }
+    .pb-3 { padding-bottom: 0.75rem; }
+    .pt-2 { padding-top: 0.5rem; }
+    .px-1 { padding-left: 0.25rem; padding-right: 0.25rem; }
+    .px-1\.5 { padding-left: 0.375rem; padding-right: 0.375rem; }
+    .px-2 { padding-left: 0.5rem; padding-right: 0.5rem; }
+    .px-2\.5 { padding-left: 0.625rem; padding-right: 0.625rem; }
+    .px-3 { padding-left: 0.75rem; padding-right: 0.75rem; }
+    .py-0\.5 { padding-top: 0.125rem; padding-bottom: 0.125rem; }
+    .py-1 { padding-top: 0.25rem; padding-bottom: 0.25rem; }
+    .py-1\.5 { padding-top: 0.375rem; padding-bottom: 0.375rem; }
+    .py-4 { padding-top: 1rem; padding-bottom: 1rem; }
+    .m-0 { margin: 0; }
+    .mx-auto { margin-left: auto; margin-right: auto; }
+    .ml-auto { margin-left: auto; }
+    .mt-0\.5 { margin-top: 0.125rem; }
+    .max-w-\[1680px\] { max-width: 1680px; }
+    .w-16 { width: 4rem; }
+    .w-36 { width: 9rem; }
+    .w-full { width: 100%; }
+
+    .flex { display: flex; }
+    .inline-flex { display: inline-flex; }
+    .flex-1 { flex: 1 1 0%; }
+    .flex-col { flex-direction: column; }
+    .flex-wrap { flex-wrap: wrap; }
+    .items-center { align-items: center; }
+    .justify-between { justify-content: space-between; }
+    .justify-end { justify-content: flex-end; }
+    .gap-1 { gap: 0.25rem; }
+    .gap-1\.5 { gap: 0.375rem; }
+    .gap-2 { gap: 0.5rem; }
+    .gap-3 { gap: 0.75rem; }
+    .gap-x-4 { column-gap: 1rem; }
+    .gap-y-2 { row-gap: 0.5rem; }
+
+    .grid { display: grid; }
+    .grid-cols-1 { grid-template-columns: repeat(1, minmax(0, 1fr)); }
+    @media (min-width: 768px) {
+      .md\:grid-cols-2 { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    }
+    @media (min-width: 1024px) {
+      .lg\:grid-cols-3 { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+    }
+    @media (min-width: 1280px) {
+      .xl\:grid-cols-5 { grid-template-columns: repeat(5, minmax(0, 1fr)); }
+    }
+
+    .space-y-1 > :not([hidden]) ~ :not([hidden]) { margin-top: 0.25rem; }
+    .space-y-2\.5 > :not([hidden]) ~ :not([hidden]) { margin-top: 0.625rem; }
+    .space-y-3 > :not([hidden]) ~ :not([hidden]) { margin-top: 0.75rem; }
+    .space-y-4 > :not([hidden]) ~ :not([hidden]) { margin-top: 1rem; }
+
+    .overflow-hidden { overflow: hidden; }
+    .whitespace-nowrap { white-space: nowrap; }
+    .cursor-pointer { cursor: pointer; }
+    .select-none { -webkit-user-select: none; user-select: none; }
+
+    .rounded { border-radius: 0.25rem; }
+    .rounded-md { border-radius: 0.375rem; }
+    .rounded-lg { border-radius: 0.5rem; }
+    .rounded-xl { border-radius: 0.75rem; }
+
+    .border { border-width: 1px; }
+    .border-b { border-bottom-width: 1px; }
+    .border-l { border-left-width: 1px; }
+    .border-t { border-top-width: 1px; }
+
+    .text-xs { font-size: 0.75rem; line-height: 1rem; }
+    .text-sm { font-size: 0.875rem; line-height: 1.25rem; }
+    .text-base { font-size: 1rem; line-height: 1.5rem; }
+    .text-right { text-align: right; }
+    .font-medium { font-weight: 500; }
+    .font-semibold { font-weight: 600; }
+    .font-mono { font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, "Liberation Mono", "Courier New", monospace; }
+    .tracking-tight { letter-spacing: -0.025em; }
+    .tabular-nums { font-variant-numeric: tabular-nums; }
+
+    .bg-\[var\(--background\)\] { background-color: var(--background); }
+    .bg-\[var\(--card\)\] { background-color: var(--card); }
+    .bg-\[var\(--primary\)\] { background-color: var(--primary); }
+    .bg-\[var\(--primary\)\]\/15 { background-color: var(--primary-15); }
+    .bg-\[var\(--secondary\)\] { background-color: var(--secondary); }
+    .bg-\[var\(--success\)\]\/15 { background-color: var(--success-15); }
+    .bg-\[var\(--warning\)\]\/15 { background-color: var(--warning-15); }
+    .hover\:bg-\[var\(--accent\)\]:hover { background-color: var(--accent); }
+
+    .border-\[var\(--border\)\] { border-color: var(--border); }
+    .border-\[var\(--primary\)\] { border-color: var(--primary); }
+    .border-\[var\(--primary\)\]\/45 { border-color: var(--primary-45); }
+
+    .text-\[var\(--foreground\)\] { color: var(--foreground); }
+    .text-\[var\(--muted-foreground\)\] { color: var(--muted-foreground); }
+    .text-\[var\(--primary\)\] { color: var(--primary); }
+    .text-\[var\(--primary-foreground\)\] { color: var(--primary-foreground); }
+    .text-\[var\(--success\)\] { color: var(--success); }
+    .text-\[var\(--warning\)\] { color: var(--warning); }
+    .text-\[var\(--error\)\] { color: var(--error); }
+
+    .accent-\[var\(--primary\)\] { accent-color: var(--primary); }
+  </style>
+  <style>
+    .watch-bezel {
+      border-radius: 36px;
+      padding: 9px;
+      background: linear-gradient(145deg, #2b2d31, #141517);
+      box-shadow: 0 12px 28px rgba(0, 0, 0, 0.35), inset 0 1px 1px rgba(255, 255, 255, 0.14);
+      position: relative;
+      display: inline-block;
+    }
+    .watch-screen {
+      border-radius: 27px;
+      overflow: hidden;
+      background: #0b0d10;
+      display: block;
+      cursor: grab;
+      touch-action: none;
+    }
+    .watch-screen:active {
+      cursor: grabbing;
+    }
+    .crown {
+      position: absolute;
+      right: -5px;
+      top: 46px;
+      width: 5px;
+      height: 26px;
+      border-radius: 0 3px 3px 0;
+      background: linear-gradient(180deg, #4b4f58, #24262b);
+    }
+    .side-btn {
+      position: absolute;
+      right: -4px;
+      top: 90px;
+      width: 4px;
+      height: 34px;
+      border-radius: 0 2px 2px 0;
+      background: linear-gradient(180deg, #3c3f46, #1c1d21);
+    }
+    .pill-btn {
+      transition: background-color 0.15s ease, color 0.15s ease, border-color 0.15s ease;
+    }
+  </style>
+</head>
+<body class="bg-[var(--background)] text-[var(--foreground)] antialiased p-0 m-0">
+  <div class="max-w-[1680px] mx-auto px-3 py-4 space-y-4">
+    <!-- Header -->
+    <div class="flex flex-wrap items-center justify-between gap-3 pb-3 border-b border-[var(--border)]">
+      <div>
+        <h1 id="hdrTitle" class="text-base font-semibold tracking-tight"></h1>
+        <p id="hdrSubtitle" class="text-xs text-[var(--muted-foreground)] mt-0.5"></p>
+      </div>
+      <div class="flex flex-wrap items-center gap-2 text-xs">
+        <div class="inline-flex rounded-md border border-[var(--border)] overflow-hidden bg-[var(--card)]">
+          <button data-group="lang" data-val="zh" class="lang-btn px-2 py-1.5 font-medium">中文</button>
+          <button data-group="lang" data-val="en" class="lang-btn px-2 py-1.5 font-medium border-l border-[var(--border)]">EN</button>
+        </div>
+        <button id="btnResetView" class="px-2.5 py-1.5 rounded-md border border-[var(--border)] bg-[var(--card)] hover:bg-[var(--accent)]"></button>
+        <button id="btnPlay" class="px-2.5 py-1.5 rounded-md bg-[var(--primary)] text-[var(--primary-foreground)] font-medium"></button>
+      </div>
+    </div>
+
+    <!-- Controls Panel -->
+    <div class="bg-[var(--card)] border border-[var(--border)] rounded-xl p-3 space-y-3">
+      <div class="flex flex-wrap items-center justify-between gap-2">
+        <span id="lblScenarios" class="text-xs font-medium text-[var(--muted-foreground)]"></span>
+        <span id="scenarioDesc" class="text-xs text-[var(--muted-foreground)]"></span>
+      </div>
+      <div id="scenarioTabs" class="flex flex-wrap gap-1.5"></div>
+
+      <!-- Sliders -->
+      <div class="grid grid-cols-1 md:grid-cols-2 gap-3 pt-2 border-t border-[var(--border)] text-xs">
+        <div class="flex items-center gap-3">
+          <span id="lblZoom" class="text-[var(--muted-foreground)] whitespace-nowrap w-16"></span>
+          <input id="zoomSlider" type="range" min="13.2" max="18.8" step="0.05" value="16.8" class="flex-1 accent-[var(--primary)]" />
+          <span id="zoomReadout" class="font-mono tabular-nums text-right w-36 whitespace-nowrap">z16.8 · 0.69 m/pt</span>
+        </div>
+        <div class="flex items-center gap-3">
+          <span id="lblProgress" class="text-[var(--muted-foreground)] whitespace-nowrap w-16"></span>
+          <input id="progressSlider" type="range" min="0" max="1" step="0.005" value="0.22" class="flex-1 accent-[var(--primary)]" />
+          <span id="progressReadout" class="font-mono tabular-nums text-right w-36 whitespace-nowrap">22%</span>
+        </div>
+      </div>
+
+      <!-- Style Toggles -->
+      <div class="flex flex-wrap items-center gap-x-4 gap-y-2 pt-2 border-t border-[var(--border)] text-xs">
+        <div class="flex items-center gap-1.5">
+          <span id="lblMapStyle" class="text-[var(--muted-foreground)]"></span>
+          <button data-group="mapStyle" data-val="dark" data-i18n="mapDark" class="toggle-btn px-2 py-1 rounded border border-[var(--border)]"></button>
+          <button data-group="mapStyle" data-val="light" data-i18n="mapLight" class="toggle-btn px-2 py-1 rounded border border-[var(--border)]"></button>
+        </div>
+
+        <div class="flex items-center gap-1.5">
+          <span id="lblRouteColor" class="text-[var(--muted-foreground)]"></span>
+          <button data-group="routeColor" data-val="climb" data-i18n="routeClimb" class="toggle-btn px-2 py-1 rounded border border-[var(--border)]"></button>
+          <button data-group="routeColor" data-val="blue" data-i18n="routeBlue" class="toggle-btn px-2 py-1 rounded border border-[var(--border)]"></button>
+        </div>
+
+        <div class="flex items-center gap-1.5">
+          <span id="lblABColor" class="text-[var(--muted-foreground)]"></span>
+          <button data-group="abColorMode" data-val="route" data-i18n="colorRoute" class="toggle-btn px-2 py-1 rounded border border-[var(--border)]"></button>
+          <button data-group="abColorMode" data-val="whiteClimb" data-i18n="colorWhiteClimb" class="toggle-btn px-2 py-1 rounded border border-[var(--border)]"></button>
+          <button data-group="abColorMode" data-val="whiteDark" data-i18n="colorWhiteDark" class="toggle-btn px-2 py-1 rounded border border-[var(--border)]"></button>
+        </div>
+
+        <div class="flex items-center gap-1.5">
+          <span id="lblPlanAChevrons" class="text-[var(--muted-foreground)]"></span>
+          <button data-group="planAChevrons" data-val="on" data-i18n="chevOn" class="toggle-btn px-2 py-1 rounded border border-[var(--border)]"></button>
+          <button data-group="planAChevrons" data-val="off" data-i18n="chevOff" class="toggle-btn px-2 py-1 rounded border border-[var(--border)]"></button>
+        </div>
+
+        <div class="flex items-center gap-1.5">
+          <span id="lblWatchSize" class="text-[var(--muted-foreground)]"></span>
+          <button data-group="watchSize" data-val="41" class="toggle-btn px-2 py-1 rounded border border-[var(--border)]">41mm</button>
+          <button data-group="watchSize" data-val="49" class="toggle-btn px-2 py-1 rounded border border-[var(--border)]">49mm</button>
+        </div>
+
+        <label class="flex items-center gap-1.5 cursor-pointer select-none ml-auto">
+          <input id="chkDebug" type="checkbox" class="accent-[var(--primary)]" />
+          <span id="lblDebug" class="text-[var(--muted-foreground)]"></span>
+        </label>
+      </div>
+    </div>
+
+    <!-- Five Watches Comparison Grid -->
+    <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 xl:grid-cols-5 gap-3">
+      <!-- origin/master original -->
+      <div class="bg-[var(--card)] border border-[var(--border)] rounded-xl p-3 flex flex-col items-center space-y-2.5">
+        <div class="w-full">
+          <div class="flex items-center justify-between gap-1">
+            <span id="titleMaster" class="text-sm font-semibold"></span>
+            <span id="badgeMaster" class="text-xs px-1.5 py-0.5 rounded bg-[var(--secondary)] text-[var(--muted-foreground)]"></span>
+          </div>
+          <p id="descMaster" class="text-xs text-[var(--muted-foreground)] mt-0.5"></p>
+        </div>
+        <div class="watch-bezel">
+          <div class="crown"></div>
+          <div class="side-btn"></div>
+          <canvas id="canvasMaster" class="watch-screen"></canvas>
+        </div>
+        <div id="statsMaster" class="w-full text-xs font-mono bg-[var(--background)] border border-[var(--border)] rounded-lg p-2 space-y-1 text-[var(--muted-foreground)]"></div>
+      </div>
+
+      <!-- Current branch -->
+      <div class="bg-[var(--card)] border border-[var(--border)] rounded-xl p-3 flex flex-col items-center space-y-2.5">
+        <div class="w-full">
+          <div class="flex items-center justify-between gap-1">
+            <span id="titleCurrent" class="text-sm font-semibold"></span>
+            <span id="badgeCurrent" class="text-xs px-1.5 py-0.5 rounded bg-[var(--secondary)] text-[var(--muted-foreground)]"></span>
+          </div>
+          <p id="descCurrent" class="text-xs text-[var(--muted-foreground)] mt-0.5"></p>
+        </div>
+        <div class="watch-bezel">
+          <div class="crown"></div>
+          <div class="side-btn"></div>
+          <canvas id="canvasCurrent" class="watch-screen"></canvas>
+        </div>
+        <div id="statsCurrent" class="w-full text-xs font-mono bg-[var(--background)] border border-[var(--border)] rounded-lg p-2 space-y-1 text-[var(--muted-foreground)]"></div>
+      </div>
+
+      <!-- Plan C: Pure Algorithm Upgrade, Current Visual Style -->
+      <div class="bg-[var(--card)] border border-[var(--primary)]/45 rounded-xl p-3.5 flex flex-col items-center space-y-2.5">
+        <div class="w-full">
+          <div class="flex items-center justify-between gap-1">
+            <span id="titlePlanC" class="text-sm font-semibold"></span>
+            <span id="badgePlanC" class="text-xs px-1.5 py-0.5 rounded bg-[var(--primary)]/15 text-[var(--primary)] font-medium"></span>
+          </div>
+          <p id="descPlanC" class="text-xs text-[var(--muted-foreground)] mt-0.5"></p>
+        </div>
+        <div class="watch-bezel">
+          <div class="crown"></div>
+          <div class="side-btn"></div>
+          <canvas id="canvasPlanC" class="watch-screen"></canvas>
+        </div>
+        <div id="statsPlanC" class="w-full text-xs font-mono bg-[var(--background)] border border-[var(--border)] rounded-lg p-2 space-y-1 text-[var(--muted-foreground)]"></div>
+      </div>
+
+      <!-- Plan A -->
+      <div class="bg-[var(--card)] border border-[var(--primary)]/45 rounded-xl p-3.5 flex flex-col items-center space-y-2.5">
+        <div class="w-full">
+          <div class="flex items-center justify-between gap-1">
+            <span id="titlePlanA" class="text-sm font-semibold"></span>
+            <span id="badgePlanA" class="text-xs px-1.5 py-0.5 rounded bg-[var(--primary)]/15 text-[var(--primary)] font-medium"></span>
+          </div>
+          <p id="descPlanA" class="text-xs text-[var(--muted-foreground)] mt-0.5"></p>
+        </div>
+        <div class="watch-bezel">
+          <div class="crown"></div>
+          <div class="side-btn"></div>
+          <canvas id="canvasPlanA" class="watch-screen"></canvas>
+        </div>
+        <div id="statsPlanA" class="w-full text-xs font-mono bg-[var(--background)] border border-[var(--border)] rounded-lg p-2 space-y-1 text-[var(--muted-foreground)]"></div>
+      </div>
+
+      <!-- Plan B -->
+      <div class="bg-[var(--card)] border border-[var(--border)] rounded-xl p-3.5 flex flex-col items-center space-y-2.5">
+        <div class="w-full">
+          <div class="flex items-center justify-between gap-1">
+            <span id="titlePlanB" class="text-sm font-semibold"></span>
+            <span id="badgePlanB" class="text-xs px-1.5 py-0.5 rounded bg-[var(--secondary)] text-[var(--muted-foreground)]"></span>
+          </div>
+          <p id="descPlanB" class="text-xs text-[var(--muted-foreground)] mt-0.5"></p>
+        </div>
+        <div class="watch-bezel">
+          <div class="crown"></div>
+          <div class="side-btn"></div>
+          <canvas id="canvasPlanB" class="watch-screen"></canvas>
+        </div>
+        <div id="statsPlanB" class="w-full text-xs font-mono bg-[var(--background)] border border-[var(--border)] rounded-lg p-2 space-y-1 text-[var(--muted-foreground)]"></div>
+      </div>
+    </div>
+
+    <!-- Quick Zoom Presets -->
+    <div class="bg-[var(--card)] border border-[var(--border)] rounded-xl p-3 flex flex-wrap items-center justify-between gap-3 text-xs">
+      <div class="flex flex-wrap items-center gap-1.5">
+        <span id="lblZoomPresets" class="text-[var(--muted-foreground)]"></span>
+        <button data-zoom="18.2" data-i18n="z182" class="zoom-preset px-2 py-1 rounded border border-[var(--border)] hover:bg-[var(--accent)]"></button>
+        <button data-zoom="17.2" data-i18n="z172" class="zoom-preset px-2 py-1 rounded border border-[var(--border)] hover:bg-[var(--accent)]"></button>
+        <button data-zoom="16.3" data-i18n="z163" class="zoom-preset px-2 py-1 rounded border border-[var(--border)] hover:bg-[var(--accent)]"></button>
+        <button data-zoom="15.2" data-i18n="z152" class="zoom-preset px-2 py-1 rounded border border-[var(--border)] hover:bg-[var(--accent)]"></button>
+        <button data-zoom="14.3" data-i18n="z143" class="zoom-preset px-2 py-1 rounded border border-[var(--border)] hover:bg-[var(--accent)]"></button>
+        <button data-zoom="13.5" data-i18n="z135" class="zoom-preset px-2 py-1 rounded border border-[var(--border)] hover:bg-[var(--accent)]"></button>
+      </div>
+      <div id="footerLegend" class="text-[var(--muted-foreground)]"></div>
+    </div>
+  </div>
+
+<script>
+// ============================================================
+// 0. Internationalization (zh / en)
+// ============================================================
+const I18N = {
+  zh: {
+    pageTitle: 'Apple Watch 路线转弯箭头方案对比预览（master / 当前分支 / C / A / B）',
+    hdrTitle: 'Apple Watch 转弯箭头交互式对比预览（master 原版 vs 当前分支 vs C / A / B）',
+    hdrSubtitle: '在任意表盘上滚轮缩放、拖拽平移，或拖动进度条模拟跑动（五块表盘同步联动）',
+    resetView: '重置视角',
+    play: '▶ 模拟前进',
+    pause: '⏸ 暂停',
+    lblScenarios: '典型路线拓扑（10 种）',
+    lblZoom: '缩放级别',
+    lblProgress: '导航进度',
+    lblMapStyle: '底图:',
+    mapDark: '深色 Dark',
+    mapLight: '浅色 Light',
+    lblRouteColor: '路线色:',
+    routeClimb: '坡度配色',
+    routeBlue: '标准蓝',
+    lblABColor: '方案 A/B 配色:',
+    colorRoute: '跟随爬坡色(白边)',
+    colorWhiteClimb: '白芯+爬坡色边',
+    colorWhiteDark: '白芯+深色边',
+    lblPlanAChevrons: '方案 A 内嵌 ›:',
+    chevOn: '显示',
+    chevOff: '隐藏',
+    lblWatchSize: '表盘:',
+    lblDebug: '调试锚点/简化点',
+    titleMaster: 'master 原版',
+    badgeMaster: '固定米数',
+    descMaster: '固定前14m+后20m · 取最远弯 · 无缩放防揉团',
+    titleCurrent: '当前分支',
+    badgeCurrent: '28+ 阈值',
+    descCurrent: '13pt 爬坡色+白边 · 现行角度/米数规则',
+    titlePlanC: '方案 C：统一几何算法',
+    badgePlanC: '零 UI 改动',
+    descPlanC: '保持 13pt 爬坡色+2pt白边 · 仅替换新几何引擎',
+    titlePlanA: '方案 A：内嵌 › + 单焦点',
+    badgePlanA: '最清爽',
+    descPlanAOn: '全线内嵌白色 › · 仅高亮下一组（9.5pt 瘦身）',
+    descPlanAOff: '无内嵌 › · 仅高亮下一组（9.5pt 瘦身 + 起点箭）',
+    titlePlanB: '方案 B：瘦身复合弯箭',
+    badgePlanB: '无内嵌 ›',
+    descPlanB: '10pt 紧凑复合弯 · 最多 2 组 + 起点箭',
+    lblZoomPresets: '快捷缩放验证点：',
+    z182: '极近 z18.2 (0.26 m/pt)',
+    z172: '路口 z17.2 (0.52 m/pt)',
+    z163: '常规 z16.3 (0.97 m/pt)',
+    z152: '缩小 z15.2 (2.1 m/pt)',
+    z143: '中远 z14.3 (3.9 m/pt)',
+    z135: '宏观 z13.5 (6.8 m/pt)',
+    footerLegend: 'master vs 当前分支 vs C = 算法演进 · C vs B = 瘦身 · B vs A = 内嵌 › + 单焦点',
+    statArrows: '箭数',
+    statSelfGap: '自净空',
+    statPairGap: '箭间',
+    statNoFold: '无回折',
+    statCompound: '复合/弯区',
+    statHeadOnly: '纯头'
+  },
+  en: {
+    pageTitle: 'Apple Watch Route Turn Arrow Comparison (master / Branch / C / A / B)',
+    hdrTitle: 'Apple Watch Turn Arrow Comparison (master vs Branch vs Plan C / A / B)',
+    hdrSubtitle: 'Scroll to zoom or drag to pan on any watch face, or scrub progress to simulate navigation (all 5 synced)',
+    resetView: 'Reset View',
+    play: '▶ Simulate',
+    pause: '⏸ Pause',
+    lblScenarios: 'Route Topologies (10)',
+    lblZoom: 'Zoom',
+    lblProgress: 'Progress',
+    lblMapStyle: 'Map:',
+    mapDark: 'Dark',
+    mapLight: 'Light',
+    lblRouteColor: 'Route:',
+    routeClimb: 'Climb Colors',
+    routeBlue: 'Standard Blue',
+    lblABColor: 'Plan A/B Style:',
+    colorRoute: 'Climb Fill (White Outline)',
+    colorWhiteClimb: 'White Fill + Climb Outline',
+    colorWhiteDark: 'White Fill + Dark Outline',
+    lblPlanAChevrons: 'Plan A Inline ›:',
+    chevOn: 'On',
+    chevOff: 'Off',
+    lblWatchSize: 'Watch:',
+    lblDebug: 'Debug anchors / DP',
+    titleMaster: 'master Original',
+    badgeMaster: 'Fixed Meters',
+    descMaster: 'Fixed 14m+20m · Farthest turn · No anti-clump scaling',
+    titleCurrent: 'Current Branch',
+    badgeCurrent: '28+ Thresholds',
+    descCurrent: '13pt climb fill + white outline · Current angle/meter heuristics',
+    titlePlanC: 'Plan C: Unified Geometry',
+    badgePlanC: 'Zero UI Change',
+    descPlanC: 'Exact 13pt climb + 2pt outline · Unified 2D geometry engine',
+    titlePlanA: 'Plan A: Inline › + Focus',
+    badgePlanA: 'Cleanest',
+    descPlanAOn: 'Full-route inline white › · Single next-maneuver arrow (9.5pt)',
+    descPlanAOff: 'No inline › · Single next-maneuver arrow (9.5pt + start)',
+    titlePlanB: 'Plan B: Slim Compound',
+    badgePlanB: 'No Inline ›',
+    descPlanB: '10pt slim compound arrows · Up to 2 clusters + start',
+    lblZoomPresets: 'Zoom presets:',
+    z182: 'Ultra z18.2 (0.26 m/pt)',
+    z172: 'Junction z17.2 (0.52 m/pt)',
+    z163: 'Normal z16.3 (0.97 m/pt)',
+    z152: 'Zoom out z15.2 (2.1 m/pt)',
+    z143: 'Mid-far z14.3 (3.9 m/pt)',
+    z135: 'Macro z13.5 (6.8 m/pt)',
+    footerLegend: 'master vs Branch vs C = Algorithm · C vs B = Slimming · B vs A = Inline › + Single Focus',
+    statArrows: 'Arrows',
+    statSelfGap: 'Self gap',
+    statPairGap: 'Pair gap',
+    statNoFold: 'Clear',
+    statCompound: 'Compound',
+    statHeadOnly: 'Head-only'
+  }
+};
+
+function t(key) {
+  return (I18N[state.lang] || I18N.zh)[key] || key;
+}
+
+// ============================================================
+// 1. Scenarios (local meters: x = East, y = North)
+// ============================================================
+function makeArcPoints(cx, cy, radius, startDeg, endDeg, steps) {
+  const pts = [];
+  for (let i = 0; i <= steps; i++) {
+    const t = i / steps;
+    const rad = (startDeg + (endDeg - startDeg) * t) * Math.PI / 180;
+    pts.push({ x: cx + Math.cos(rad) * radius, y: cy + Math.sin(rad) * radius });
+  }
+  return pts;
+}
+
+const SCENARIOS = [
+  {
+    id: 'hairpin',
+    name: { zh: '发卡弯 (14m 宽 U-Turn)', en: 'Hairpin (14m U-Turn)' },
+    desc: {
+      zh: '多顶点弯曲发卡弯（两腿间距 14m）：弯道跨度展开后完整画出 ∩ 形 U-Turn，缩小时平滑收敛',
+      en: 'Multi-vertex hairpin (14m leg separation): expands across the bend to render a complete ∩ U-turn arrow'
+    },
+    defaultZoom: 16.8,
+    defaultProgress: 0.25,
+    points: [
+      { x: -8, y: -65 },
+      { x: -8, y: 22, turn: 'uturn' },
+      { x: -1, y: 27 },
+      { x: 6, y: 22 },
+      { x: 18, y: -65 }
+    ]
+  },
+  {
+    id: 'out-and-back',
+    name: { zh: '原路折返 (180° U-Turn)', en: 'Out-and-Back (180°)' },
+    desc: {
+      zh: '极窄原路折返（两腿仅差 1.5m）：入弯出弯几乎重合，检验头尾不粘连且方向清晰',
+      en: 'Tight out-and-back turnaround (2.5m leg gap): tests outline-fusion prevention and clean return heading'
+    },
+    defaultZoom: 16.8,
+    defaultProgress: 0.28,
+    points: [
+      { x: -1, y: -65 },
+      { x: -1, y: 24, turn: 'uturn' },
+      { x: 1.5, y: 24 },
+      { x: 1.5, y: -65 }
+    ]
+  },
+  {
+    id: 'right-angle',
+    name: { zh: '标准直角弯', en: '90° Corner' },
+    desc: {
+      zh: '经典 90° 城市路口（前 80m + 后 90m），观察常规缩放与缩小时的过渡',
+      en: 'Classic 90° street intersection (80m approach + 90m exit) across zoom levels'
+    },
+    defaultZoom: 16.8,
+    defaultProgress: 0.28,
+    points: [
+      { x: -30, y: -70 },
+      { x: -30, y: 10, turn: 'right' },
+      { x: 65, y: 10 }
+    ]
+  },
+  {
+    id: 'short-s-bend',
+    name: { zh: '短距连续 S 弯', en: 'Short S-Bend (14m)' },
+    desc: {
+      zh: '先右转 90° 后仅 14m 立刻左转 90°：缩小合并为 Z 形复合弯，放大自动拆成两个独立弯',
+      en: 'Right 90° followed 14m later by left 90°: merges into a Z-shaped compound arrow when zoomed out, splits when zoomed in'
+    },
+    defaultZoom: 16.4,
+    defaultProgress: 0.20,
+    points: [
+      { x: -12, y: -65 },
+      { x: -12, y: -8, turn: 'right' },
+      { x: 2, y: -8, turn: 'left' },
+      { x: 2, y: 70 }
+    ]
+  },
+  {
+    id: 'roundabout-half',
+    name: { zh: '小环岛 (直行出口)', en: 'Mini Roundabout (180°)' },
+    desc: {
+      zh: '半径 9m 小环岛，入口与出口标注为两个相近转弯，观察弧形复合弯与放大拆分',
+      en: '9m-radius roundabout with entry & straight-through exit turns: continuous curved maneuver within viewport budget'
+    },
+    defaultZoom: 16.5,
+    defaultProgress: 0.18,
+    points: [
+      { x: 0, y: -70 },
+      { x: 0, y: -9, turn: 'roundabout' },
+      ...makeArcPoints(0, 0, 9, -90, 90, 10).slice(1, -1),
+      { x: 0, y: 9, turn: 'left' },
+      { x: 0, y: 75 }
+    ]
+  },
+  {
+    id: 'roundabout-270',
+    name: { zh: '环岛 3/4 圈出口', en: 'Roundabout 3/4 Exit (270°)' },
+    desc: {
+      zh: '半径 12m 环岛逆时针绕 270° 向西出口，最容易糊成一团的经典环岛场景',
+      en: '12m-radius roundabout looping 270° counterclockwise to the west exit'
+    },
+    defaultZoom: 16.6,
+    defaultProgress: 0.14,
+    points: [
+      { x: 0, y: -70 },
+      { x: 0, y: -12, turn: 'roundabout' },
+      ...makeArcPoints(0, 0, 12, -90, 180, 14).slice(1, -1),
+      { x: -12, y: 0, turn: 'left' },
+      { x: -80, y: 0 }
+    ]
+  },
+  {
+    id: 'acute-120',
+    name: { zh: '锐角弯 (125°)', en: 'Acute Turn (125°)' },
+    desc: {
+      zh: '125° 尖锐折弯：箭头翼尖容易撞回入弯杆，观察自净空延伸与入弯尾巴保留',
+      en: 'Sharp 125° switchback: extends slightly along the exit so arrowhead wings clear the incoming V-stem'
+    },
+    defaultZoom: 16.9,
+    defaultProgress: 0.25,
+    points: [
+      { x: -15, y: -65 },
+      { x: -15, y: 20, turn: 'sharpRight' },
+      { x: 52, y: -27 }
+    ]
+  },
+  {
+    id: 'triple-turns',
+    name: { zh: '密集三连弯', en: 'Triple Turns (22m + 18m)' },
+    desc: {
+      zh: '22m + 18m 连续三个 90° 拐弯：测试多弯共存、复合聚类与缩放层次感',
+      en: 'Three staggered 90° turns spaced 22m and 18m apart: tests priority, clustering, and zoom separation'
+    },
+    defaultZoom: 16.5,
+    defaultProgress: 0.14,
+    points: [
+      { x: -30, y: -60 },
+      { x: -30, y: -10, turn: 'right' },
+      { x: -8, y: -10, turn: 'left' },
+      { x: -8, y: 8, turn: 'right' },
+      { x: 60, y: 8 }
+    ]
+  },
+  {
+    id: 'start-hook',
+    name: { zh: '起点短回勾 + 转弯', en: 'Start Driveway Hook + Turn' },
+    desc: {
+      zh: '起点先 3.5m 南再 7m 西拐上主路，38m 后右转：验证起点回勾与紧邻转弯',
+      en: 'Starts with a 3.5m south + 7m west driveway hook onto the main road, then right turn 38m ahead'
+    },
+    defaultZoom: 17.0,
+    defaultProgress: 0.0,
+    points: [
+      { x: 10, y: 30 },
+      { x: 10, y: 26.5 },
+      { x: 3, y: 26.5 },
+      { x: 3, y: -12, turn: 'right' },
+      { x: -65, y: -12 }
+    ]
+  },
+  {
+    id: 'noisy-unlabeled',
+    name: { zh: 'GPS 噪点 + 未标注急弯', en: 'GPS Noise + Unlabeled Bend' },
+    desc: {
+      zh: '带 0.8–1.5m 微抖动且在主转弯后 13m 存在未标注 90° 折弯的真实轨迹',
+      en: 'Trail with 0.8–1.5m GPS jitter and an unlabeled 90° bend 13m after the marked turn'
+    },
+    defaultZoom: 16.7,
+    defaultProgress: 0.22,
+    points: [
+      { x: -28, y: -65 },
+      { x: -27.2, y: -42 },
+      { x: -28.6, y: -20 },
+      { x: -28, y: -4, turn: 'right' },
+      { x: -21, y: -3.2 },
+      { x: -15, y: -4.2 },
+      { x: -14.3, y: 12 },
+      { x: -15.4, y: 34 },
+      { x: -14.8, y: 65 }
+    ]
+  }
+];
+
+// ============================================================
+// 2. State
+// ============================================================
+const state = {
+  lang: 'zh',
+  scenarioId: 'hairpin',
+  zoom: 16.8,
+  progress: 0.25,
+  panX: 0,
+  panY: 0,
+  mapStyle: 'dark',
+  routeColor: 'climb',
+  abColorMode: 'route', // 'route' | 'whiteClimb' | 'whiteDark'
+  planAChevrons: 'on',  // 'on' | 'off'
+  watchSize: '41',
+  showDebug: false,
+  playing: false
+};
+
+function getWatchDimensions() {
+  return state.watchSize === '49'
+    ? { width: 205, height: 251 }
+    : { width: 162, height: 197 };
+}
+
+function getMetersPerPoint(zoom) {
+  return 1.2 * Math.pow(2, 16 - zoom);
+}
+
+// ============================================================
+// 3. Pure 2D Geometry Helpers
+// ============================================================
+function dist(a, b) {
+  return Math.hypot(a.x - b.x, a.y - b.y);
+}
+
+function signedAngleDiff(target, ref) {
+  const twoPi = Math.PI * 2;
+  let d = (target - ref) % twoPi;
+  if (d > Math.PI) d -= twoPi;
+  else if (d <= -Math.PI) d += twoPi;
+  return d;
+}
+
+function smallestAngleDiff(a, b) {
+  return Math.abs(signedAngleDiff(a, b));
+}
+
+function polylineLength(pts) {
+  let len = 0;
+  for (let i = 0; i < pts.length - 1; i++) len += dist(pts[i], pts[i + 1]);
+  return len;
+}
+
+function distPointToSegment(p, a, b) {
+  const dx = b.x - a.x;
+  const dy = b.y - a.y;
+  const sq = dx * dx + dy * dy;
+  if (sq < 1e-6) return dist(p, a);
+  const t = Math.max(0, Math.min(1, ((p.x - a.x) * dx + (p.y - a.y) * dy) / sq));
+  return Math.hypot(p.x - (a.x + dx * t), p.y - (a.y + dy * t));
+}
+
+function minDistPointToPolyline(p, poly) {
+  if (!poly.length) return Infinity;
+  if (poly.length === 1) return dist(p, poly[0]);
+  let best = Infinity;
+  for (let i = 0; i < poly.length - 1; i++) {
+    const d = distPointToSegment(p, poly[i], poly[i + 1]);
+    if (d < best) best = d;
+  }
+  return best;
+}
+
+function segmentsIntersect(a1, a2, b1, b2) {
+  const cross = (o, p, q) => (p.x - o.x) * (q.y - o.y) - (p.y - o.y) * (q.x - o.x);
+  const c1 = cross(a1, a2, b1);
+  const c2 = cross(a1, a2, b2);
+  const c3 = cross(b1, b2, a1);
+  const c4 = cross(b1, b2, a2);
+  return ((c1 > 0 && c2 < 0) || (c1 < 0 && c2 > 0)) &&
+         ((c3 > 0 && c4 < 0) || (c3 < 0 && c4 > 0));
+}
+
+function minDistPolylines(polyA, polyB) {
+  if (!polyA.length || !polyB.length) return Infinity;
+  if (polyA.length === 1) return minDistPointToPolyline(polyA[0], polyB);
+  if (polyB.length === 1) return minDistPointToPolyline(polyB[0], polyA);
+  let best = Infinity;
+  for (let i = 0; i < polyA.length - 1; i++) {
+    const a1 = polyA[i], a2 = polyA[i + 1];
+    for (let j = 0; j < polyB.length - 1; j++) {
+      const b1 = polyB[j], b2 = polyB[j + 1];
+      if (segmentsIntersect(a1, a2, b1, b2)) return 0;
+      const d = Math.min(
+        distPointToSegment(a1, b1, b2),
+        distPointToSegment(a2, b1, b2),
+        distPointToSegment(b1, a1, a2),
+        distPointToSegment(b2, a1, a2)
+      );
+      if (d < best) best = d;
+    }
+  }
+  return best;
+}
+
+function pointInTriangle(p, a, b, c) {
+  const sign = (p1, p2, p3) => (p1.x - p3.x) * (p2.y - p3.y) - (p2.x - p3.x) * (p1.y - p3.y);
+  const d1 = sign(p, a, b);
+  const d2 = sign(p, b, c);
+  const d3 = sign(p, c, a);
+  const hasNeg = (d1 < 0) || (d2 < 0) || (d3 < 0);
+  const hasPos = (d1 > 0) || (d2 > 0) || (d3 > 0);
+  return !(hasNeg && hasPos);
+}
+
+function buildTriangleVerts(tip, angle, length, width) {
+  const c = Math.cos(angle), s = Math.sin(angle);
+  const hw = width * 0.5;
+  const rot = (lx, ly) => ({
+    x: tip.x + lx * c - ly * s,
+    y: tip.y + lx * s + ly * c
+  });
+  return [rot(0, 0), rot(-length, -hw), rot(-length, hw)];
+}
+
+function minDistTriangleToPolyline(tri, poly) {
+  if (!poly.length) return Infinity;
+  for (const p of poly) {
+    if (pointInTriangle(p, tri[0], tri[1], tri[2])) return 0;
+  }
+  return minDistPolylines([tri[0], tri[1], tri[2], tri[0]], poly);
+}
+
+function minDistTriangles(triA, triB) {
+  for (const p of triA) if (pointInTriangle(p, triB[0], triB[1], triB[2])) return 0;
+  for (const p of triB) if (pointInTriangle(p, triA[0], triA[1], triA[2])) return 0;
+  return minDistPolylines([triA[0], triA[1], triA[2], triA[0]], [triB[0], triB[1], triB[2], triB[0]]);
+}
+
+function trimPolylineEnd(pts, trimDist) {
+  if (pts.length < 2 || trimDist <= 0) return pts.slice();
+  const out = pts.slice();
+  let rem = trimDist;
+  while (out.length >= 2 && rem > 0) {
+    const end = out[out.length - 1];
+    const prev = out[out.length - 2];
+    const seg = dist(prev, end);
+    if (seg <= rem) {
+      out.pop();
+      rem -= seg;
+    } else {
+      const r = rem / seg;
+      out[out.length - 1] = {
+        x: end.x - (end.x - prev.x) * r,
+        y: end.y - (end.y - prev.y) * r
+      };
+      rem = 0;
+    }
+  }
+  return out;
+}
+
+function pointWalkingBackward(pts, distance) {
+  if (pts.length < 2) return null;
+  let rem = distance;
+  for (let i = pts.length - 1; i > 0; i--) {
+    const end = pts[i], prev = pts[i - 1];
+    const seg = dist(prev, end);
+    if (seg > 0 && seg >= rem) {
+      const r = rem / seg;
+      return { x: end.x - (end.x - prev.x) * r, y: end.y - (end.y - prev.y) * r };
+    }
+    rem -= seg;
+  }
+  return pts[0];
+}
+
+// ============================================================
+// 4. Route Data & Climb Colors
+// ============================================================
+function buildRouteData(scenario) {
+  const geoPts = scenario.points;
+  const cumGeo = [0];
+  for (let i = 1; i < geoPts.length; i++) {
+    cumGeo.push(cumGeo[i - 1] + dist(geoPts[i - 1], geoPts[i]));
+  }
+  const totalGeo = cumGeo[cumGeo.length - 1];
+  const turnIndices = [];
+  geoPts.forEach((p, idx) => {
+    if (p.turn) turnIndices.push(idx);
+  });
+  return { geoPts, cumGeo, totalGeo, turnIndices };
+}
+
+function sampleGeoPosition(routeData, targetDist) {
+  const { geoPts, cumGeo } = routeData;
+  if (targetDist <= 0) return { pt: geoPts[0], closestIndex: 0 };
+  for (let i = 0; i < geoPts.length - 1; i++) {
+    if (targetDist <= cumGeo[i + 1] || i === geoPts.length - 2) {
+      const seg = cumGeo[i + 1] - cumGeo[i];
+      const t = seg > 0 ? Math.max(0, Math.min(1, (targetDist - cumGeo[i]) / seg)) : 0;
+      return {
+        pt: {
+          x: geoPts[i].x + (geoPts[i + 1].x - geoPts[i].x) * t,
+          y: geoPts[i].y + (geoPts[i + 1].y - geoPts[i].y) * t
+        },
+        closestIndex: t < 0.5 ? i : i + 1
+      };
+    }
+  }
+  return { pt: geoPts[geoPts.length - 1], closestIndex: geoPts.length - 1 };
+}
+
+function getClimbColorAtFraction(frac) {
+  if (frac < 0.25) return '#2F80ED'; // flat blue
+  if (frac < 0.50) return '#34C759'; // gentle green
+  if (frac < 0.75) return '#FF9500'; // climb orange
+  return '#FF3B30'; // steep red
+}
+
+function getRouteStyleColors() {
+  const isDark = state.mapStyle === 'dark';
+  return {
+    blue: '#0A84FF',
+    outline: isDark ? '#000000' : '#32ADE6',
+    climbOutline: '#000000'
+  };
+}
+
+function colorAtGeoDist(geoDist, totalGeo) {
+  if (state.routeColor === 'climb') {
+    return getClimbColorAtFraction(totalGeo > 0 ? geoDist / totalGeo : 0);
+  }
+  return getRouteStyleColors().blue;
+}
+
+// ============================================================
+// 5A. ORIGIN/MASTER: Faithful Port of origin/master Implementation
+// ============================================================
+function solveMasterLayout(routeData, userDist, project) {
+  const { geoPts, cumGeo, totalGeo, turnIndices } = routeData;
+  const LOOKAHEAD = 120;
+  const KEEP_BEHIND = 20;
+  const SPAN_BEFORE = 14;
+  const SPAN_AFTER = 20;
+  const START_SPAN = 75;
+  const HEAD = 13;
+  const LW = 5;
+
+  // Find closest vertex index matching userDist
+  let closestIndex = 0, bestDiff = Infinity;
+  for (let i = 0; i < cumGeo.length; i++) {
+    const d = Math.abs(cumGeo[i] - userDist);
+    if (d < bestDiff) { bestDiff = d; closestIndex = i; }
+  }
+
+  function walkGeo(startIdx, step, maxMeters) {
+    const pts = [];
+    let idx = startIdx, rem = maxMeters;
+    while (rem > 0 && idx + step >= 0 && idx + step < geoPts.length) {
+      const nextIdx = idx + step;
+      const seg = dist(geoPts[idx], geoPts[nextIdx]);
+      if (seg > 0) {
+        if (seg >= rem) {
+          const f = rem / seg;
+          pts.push({
+            x: geoPts[idx].x + (geoPts[nextIdx].x - geoPts[idx].x) * f,
+            y: geoPts[idx].y + (geoPts[nextIdx].y - geoPts[idx].y) * f
+          });
+          break;
+        }
+        pts.push(geoPts[nextIdx]);
+        rem -= seg;
+      }
+      idx = nextIdx;
+    }
+    return { pts, lastIdx: idx };
+  }
+
+  function routeIndicesWalk(startIdx, step, maxMeters) {
+    const out = [];
+    let idx = startIdx, acc = 0;
+    while (acc < maxMeters) {
+      const nextIdx = idx + step;
+      if (nextIdx < 0 || nextIdx >= geoPts.length) break;
+      acc += dist(geoPts[idx], geoPts[nextIdx]);
+      out.push(nextIdx);
+      idx = nextIdx;
+    }
+    return out;
+  }
+
+  function projectMasterArrow(coords, colorIdx, maxScreenRadius, kind) {
+    const raw = coords.map(project);
+    let pts = raw;
+    if (maxScreenRadius !== null && raw.length >= 2) {
+      const first = raw[0];
+      pts = [first];
+      for (let i = 1; i < raw.length; i++) {
+        const prev = pts[pts.length - 1], cur = raw[i];
+        const dx = cur.x - prev.x, dy = cur.y - prev.y;
+        const seg = Math.hypot(dx, dy);
+        if (seg === 0) continue;
+        if (dist(cur, first) >= maxScreenRadius) {
+          const ox = prev.x - first.x, oy = prev.y - first.y;
+          const sq = seg * seg;
+          const proj = ox * dx + oy * dy;
+          const sqOff = ox * ox + oy * oy - maxScreenRadius * maxScreenRadius;
+          const disc = Math.max(0, proj * proj - sq * sqOff);
+          const f = (-proj + Math.sqrt(disc)) / sq;
+          pts.push({ x: prev.x + dx * f, y: prev.y + dy * f });
+          break;
+        }
+        pts.push(cur);
+      }
+    }
+    if (pts.length < 2) return null;
+    const tip = pts[pts.length - 1], prev = pts[pts.length - 2];
+    const dx = tip.x - prev.x, dy = tip.y - prev.y;
+    const segLen = Math.hypot(dx, dy);
+    if (segLen < 1e-6) return null;
+    const angle = Math.atan2(dy, dx);
+    // Master only trims the final segment by min(length * 0.7, segmentLength)
+    const trim = Math.min(HEAD * 0.7, segLen);
+    const stem = pts.slice();
+    stem[stem.length - 1] = { x: tip.x - (dx / segLen) * trim, y: tip.y - (dy / segLen) * trim };
+    return {
+      kind,
+      color: colorAtGeoDist(cumGeo[colorIdx], totalGeo),
+      apexPoint: pts[0],
+      tipPoint: tip,
+      headAngle: angle,
+      headLength: HEAD,
+      headWidth: HEAD,
+      stemLineWidth: LW,
+      outlineWidth: 1.0,
+      outlineColor: '#FFFFFF',
+      stemPoints: stem,
+      collisionPolyline: pts,
+      headTri: buildTriangleVerts(tip, angle, HEAD, HEAD),
+      isHeadOnly: false,
+      isCompound: false,
+      notch: 2.0
+    };
+  }
+
+  const placed = [];
+  // 1) Start arrow (drawn first on master; turn arrow drawn on top)
+  const startFwd = walkGeo(0, 1, START_SPAN);
+  if (startFwd.pts.length) {
+    const startArr = projectMasterArrow([geoPts[0], ...startFwd.pts], 0, 24, 'start');
+    if (startArr) placed.push(startArr);
+  }
+
+  // 2) Turn arrow: master scans [-20m, +120m] from closestIndex and picks ONLY the FARTHEST (last) turn!
+  if (turnIndices.length) {
+    const backWalk = routeIndicesWalk(closestIndex, -1, KEEP_BEHIND);
+    const scanStart = backWalk.length ? backWalk[backWalk.length - 1] : closestIndex;
+    const windowIdx = routeIndicesWalk(scanStart, 1, KEEP_BEHIND + LOOKAHEAD);
+    const turnSet = new Set(turnIndices);
+    const turnsInWin = windowIdx.filter(i => turnSet.has(i));
+    if (turnsInWin.length) {
+      const chosenApex = turnsInWin[turnsInWin.length - 1];
+      const back = walkGeo(chosenApex, -1, SPAN_BEFORE);
+      const fwd = walkGeo(chosenApex, 1, SPAN_AFTER);
+      const slice = [...back.pts.reverse(), geoPts[chosenApex], ...fwd.pts];
+      const turnArr = projectMasterArrow(slice, fwd.lastIdx, null, 'turn');
+      if (turnArr) placed.unshift(turnArr); // Put turn first so draw loop renders turn on top of start
+    }
+  }
+
+  return { placed, simplifiedPts: null, chevrons: [] };
+}
+
+// ============================================================
+// 5B. CURRENT BRANCH: Faithful Port of Current MapContent.swift
+// ============================================================
+function solveCurrentLayout(routeData, userDist, project, metersPerPoint) {
+  const { geoPts, cumGeo, totalGeo, turnIndices } = routeData;
+  const LOOKAHEAD = 120, KEEP_BEHIND = 12, MAX_TURNS = 3, MIN_DISTINCT = 15;
+  const MAX_BEFORE_M = 40, MAX_AFTER_M = 60, START_SPAN_M = 75;
+
+  const upcoming = [];
+  let passed = [];
+  for (const apex of turnIndices) {
+    const d = cumGeo[apex] - userDist;
+    if (d >= 0 && d <= LOOKAHEAD) upcoming.push({ apex, d });
+    else if (d < 0 && -d <= KEEP_BEHIND) passed.push({ apex, behind: -d });
+  }
+  upcoming.sort((a, b) => a.d - b.d);
+  const effKeep = upcoming.length ? Math.min(KEEP_BEHIND, upcoming[0].d * 0.5) : KEEP_BEHIND;
+  passed = passed.filter(p => p.behind <= effKeep).sort((a, b) => a.behind - b.behind);
+
+  const prioritizedApices = [...upcoming.map(u => u.apex), ...passed.map(p => p.apex)].slice(0, MAX_TURNS);
+
+  const arrows = prioritizedApices.map(apex => {
+    const pos = turnIndices.indexOf(apex);
+    const apexD = cumGeo[apex];
+    let prevDistinct = null, nextDistinct = null;
+    for (let i = pos - 1; i >= 0; i--) {
+      if (Math.abs(apexD - cumGeo[turnIndices[i]]) >= MIN_DISTINCT) { prevDistinct = turnIndices[i]; break; }
+    }
+    for (let i = pos + 1; i < turnIndices.length; i++) {
+      if (Math.abs(cumGeo[turnIndices[i]] - apexD) >= MIN_DISTINCT) { nextDistinct = turnIndices[i]; break; }
+    }
+    return {
+      kind: 'turn',
+      apexIndex: apex,
+      step: 1,
+      color: colorAtGeoDist(apexD, totalGeo),
+      backwardLimitIndex: prevDistinct ?? 0,
+      forwardLimitIndex: nextDistinct ?? (geoPts.length - 1),
+      maxBackwardMeters: prevDistinct != null ? Math.min(MAX_BEFORE_M, Math.abs(apexD - cumGeo[prevDistinct]) * 0.5) : MAX_BEFORE_M,
+      maxForwardMeters: nextDistinct != null ? Math.min(MAX_AFTER_M, Math.abs(cumGeo[nextDistinct] - apexD) * 0.5) : MAX_AFTER_M
+    };
+  });
+
+  arrows.push({
+    kind: 'start',
+    apexIndex: 0,
+    step: 1,
+    color: colorAtGeoDist(0, totalGeo),
+    backwardLimitIndex: 0,
+    forwardLimitIndex: geoPts.length - 1,
+    maxBackwardMeters: 0,
+    maxForwardMeters: START_SPAN_M
+  });
+
+  const scaleDownStart = 2.5, hideTurnsMpp = 6.5, minZoomScale = 0.7;
+  let scale = 1.0, hidesTurns = false;
+  if (metersPerPoint > hideTurnsMpp) {
+    scale = minZoomScale; hidesTurns = true;
+  } else if (metersPerPoint > scaleDownStart) {
+    const prog = (metersPerPoint - scaleDownStart) / (hideTurnsMpp - scaleDownStart);
+    scale = 1.0 - (1.0 - minZoomScale) * prog;
+  }
+  const baseHead = 13, baseLW = 5;
+  const headW = baseHead * scale;
+  const stemLW = baseLW * (0.8 + 0.2 * scale);
+  const M = {
+    scale, hidesTurns, headW, stemLW,
+    turnBefore: 9 * scale,
+    turnAfter: 17 * scale,
+    acuteExtra: 7 * scale,
+    startAfter: 24 * (0.82 + 0.18 * scale),
+    minTurnBend: 8 * scale,
+    minStartBend: 12 * scale,
+    minStem: 15 * scale,
+    dirChord: 9 * scale,
+    anchorAvoid: 28 * scale,
+    tipAvoid: 20 * scale,
+    anchorTipAvoid: 18 * scale,
+    headCenterAvoid: headW + 6 * scale,
+    headToStemAvoid: headW * 0.75 + stemLW * 0.5 + 4 * scale,
+    stemToStemAvoid: stemLW + 6 * scale
+  };
+
+  const maxDev = 55 * Math.PI / 180;
+  const maxMonoDev = 75 * Math.PI / 180;
+  const maxCum = 75 * Math.PI / 180;
+  const sigTurn = 10 * Math.PI / 180;
+
+  function walkScreenArc(startIdx, apexPt, walkStep, limitIdx, targetScreen, maxMeters, stopOnBend, minBendLen, maxRadius = null) {
+    if (targetScreen <= 0 || maxMeters <= 0) return { points: [apexPt], length: 0 };
+    const pts = [apexPt];
+    let acc = 0, remScr = targetScreen, remM = maxMeters;
+    let cur = startIdx, prevGeo = geoPts[startIdx], prevPt = apexPt;
+    let initH = null, prevH = null, domSign = 0, cumTurn = 0;
+
+    while (remScr > 0 && remM > 0) {
+      const nextIdx = cur + walkStep;
+      if (nextIdx < 0 || nextIdx >= geoPts.length) break;
+      if (walkStep > 0 ? nextIdx > limitIdx : nextIdx < limitIdx) break;
+      const nextGeo = geoPts[nextIdx];
+      const geoSeg = dist(prevGeo, nextGeo);
+      const nextPt = project(nextGeo);
+      const dx = nextPt.x - prevPt.x, dy = nextPt.y - prevPt.y;
+      const scrSeg = Math.hypot(dx, dy);
+      if (scrSeg > 0) {
+        const segH = Math.atan2(dy, dx);
+        if (initH !== null && prevH !== null) {
+          if (stopOnBend) {
+            const stepDelta = signedAngleDiff(segH, prevH);
+            const stepMag = Math.abs(stepDelta);
+            cumTurn += stepMag;
+            const isRev = domSign !== 0 && stepDelta * domSign < 0 && stepMag > sigTurn;
+            if (domSign === 0 && stepMag > sigTurn) domSign = stepDelta > 0 ? 1 : -1;
+            const devLim = isRev ? maxDev : maxMonoDev;
+            const cumLim = isRev ? maxDev : maxCum;
+            if (Math.abs(signedAngleDiff(segH, initH)) > devLim || cumTurn > cumLim) {
+              if (acc >= minBendLen) break;
+              initH = segH; domSign = 0; cumTurn = 0;
+            }
+            prevH = segH;
+          }
+        } else {
+          initH = segH; prevH = segH;
+        }
+        const sf = Math.min(1, remScr / scrSeg);
+        const gf = geoSeg > 0 ? Math.min(1, remM / geoSeg) : 1;
+        let rf = 1;
+        if (maxRadius !== null && dist(nextPt, apexPt) > maxRadius) {
+          const ox = prevPt.x - apexPt.x, oy = prevPt.y - apexPt.y;
+          const sq = scrSeg * scrSeg;
+          const proj = ox * dx + oy * dy;
+          const sqOff = ox * ox + oy * oy - maxRadius * maxRadius;
+          const disc = Math.max(0, proj * proj - sq * sqOff);
+          rf = Math.min(1, Math.max(0, (-proj + Math.sqrt(disc)) / sq));
+        }
+        const frac = Math.min(sf, gf, rf);
+        if (frac < 1) {
+          if (frac > 0) {
+            pts.push({ x: prevPt.x + dx * frac, y: prevPt.y + dy * frac });
+            acc += scrSeg * frac;
+          }
+          break;
+        }
+        pts.push(nextPt);
+        acc += scrSeg; remScr -= scrSeg; remM -= geoSeg;
+        prevPt = nextPt;
+      } else {
+        remM -= geoSeg;
+      }
+      prevGeo = nextGeo;
+      cur = nextIdx;
+    }
+    return { points: pts, length: acc };
+  }
+
+  function lastSharpBend(pts, thresh = 40 * Math.PI / 180) {
+    if (pts.length < 3) return null;
+    for (let i = pts.length - 2; i >= 1; i--) {
+      const ix = pts[i].x - pts[i - 1].x, iy = pts[i].y - pts[i - 1].y;
+      const ox = pts[i + 1].x - pts[i].x, oy = pts[i + 1].y - pts[i].y;
+      if ((ix || iy) && (ox || oy)) {
+        if (smallestAngleDiff(Math.atan2(iy, ix), Math.atan2(oy, ox)) > thresh) return i;
+      }
+    }
+    return null;
+  }
+
+  function headingAngle(pts, totalLen, chordLen) {
+    if (pts.length < 2) return null;
+    const tip = pts[pts.length - 1];
+    let hp = pts;
+    const bi = lastSharpBend(pts);
+    if (bi !== null) {
+      const post = pts.slice(bi);
+      if (polylineLength(post) >= Math.min(4.0, chordLen * 0.5)) hp = post;
+    }
+    const base = pointWalkingBackward(hp, Math.min(chordLen, totalLen));
+    if (base) {
+      const dx = tip.x - base.x, dy = tip.y - base.y;
+      if (dx || dy) return Math.atan2(dy, dx);
+    }
+    for (let i = pts.length - 1; i >= 1; i--) {
+      const dx = pts[i].x - pts[i - 1].x, dy = pts[i].y - pts[i - 1].y;
+      if (dx || dy) return Math.atan2(dy, dx);
+    }
+    return null;
+  }
+
+  function incomingCollides(tail, apexPt, tipPt, angle, extraMargin = 1.0) {
+    const poly = [...tail, apexPt];
+    const c = Math.cos(angle), s = Math.sin(angle);
+    const len = M.headW, hw = M.headW * 0.5;
+    const hc = { x: tipPt.x - c * len * 0.5, y: tipPt.y - s * len * 0.5 };
+    const lw = { x: tipPt.x - c * len + s * hw, y: tipPt.y - s * len - c * hw };
+    const rw = { x: tipPt.x - c * len - s * hw, y: tipPt.y - s * len + c * hw };
+    const wc = M.stemLW * 0.5 + extraMargin;
+    return minDistPointToPolyline(hc, poly) < len * 0.72 ||
+           minDistPointToPolyline(lw, poly) < wc ||
+           minDistPointToPolyline(rw, poly) < wc;
+  }
+
+  function resolveOne(arrow) {
+    const apexPt = project(geoPts[arrow.apexIndex]);
+    const isTurn = arrow.kind === 'turn';
+    const targetBefore = isTurn ? M.turnBefore : 0;
+    const targetAfter = isTurn ? M.turnAfter : M.startAfter;
+    const minBend = isTurn ? M.minTurnBend : M.minStartBend;
+
+    let afterWalk = walkScreenArc(arrow.apexIndex, apexPt, arrow.step, arrow.forwardLimitIndex, targetAfter, arrow.maxForwardMeters, true, minBend);
+    const beforeWalk = walkScreenArc(arrow.apexIndex, apexPt, -arrow.step, arrow.backwardLimitIndex, targetBefore, arrow.maxBackwardMeters, isTurn, M.minTurnBend);
+
+    if (isTurn && beforeWalk.points.length >= 2 && afterWalk.length >= M.minStem) {
+      const initTip = afterWalk.points[afterWalk.points.length - 1];
+      const initAng = headingAngle(afterWalk.points, afterWalk.length, M.dirChord);
+      if (initAng !== null) {
+        const tail = beforeWalk.points.slice(1).reverse();
+        if (incomingCollides(tail, apexPt, initTip, initAng)) {
+          const ext = walkScreenArc(arrow.apexIndex, apexPt, arrow.step, arrow.forwardLimitIndex, targetAfter + M.acuteExtra, arrow.maxForwardMeters, true, M.minTurnBend);
+          if (ext.length > afterWalk.length) afterWalk = ext;
+        }
+      }
+    }
+
+    if (!isTurn && afterWalk.points.length >= 3 && afterWalk.length >= M.minStem) {
+      const bi = lastSharpBend(afterWalk.points);
+      if (bi !== null) {
+        const initTip = afterWalk.points[afterWalk.points.length - 1];
+        const initAng = headingAngle(afterWalk.points, afterWalk.length, M.dirChord);
+        if (initAng !== null && incomingCollides(afterWalk.points.slice(0, bi), afterWalk.points[bi], initTip, initAng, 2.5)) {
+          const ext = walkScreenArc(arrow.apexIndex, apexPt, arrow.step, arrow.forwardLimitIndex, targetAfter + M.acuteExtra, arrow.maxForwardMeters, true, minBend, targetAfter);
+          if (ext.length > afterWalk.length) afterWalk = ext;
+        }
+      }
+    }
+
+    const tipPt = afterWalk.points[afterWalk.points.length - 1];
+    if (afterWalk.length >= M.minStem && dist(tipPt, apexPt) >= M.headW) {
+      const headAngle = headingAngle(afterWalk.points, afterWalk.length, M.dirChord);
+      if (headAngle === null) return null;
+      const headCenter = { x: tipPt.x - Math.cos(headAngle) * M.headW * 0.5, y: tipPt.y - Math.sin(headAngle) * M.headW * 0.5 };
+      let backTail = beforeWalk.points.slice(1).reverse();
+      if (backTail.length && incomingCollides(backTail, apexPt, tipPt, headAngle)) backTail = [];
+      let fwdPts = afterWalk.points;
+      if (!isTurn && fwdPts.length >= 3) {
+        const bi = lastSharpBend(fwdPts);
+        if (bi !== null && incomingCollides(fwdPts.slice(0, bi), fwdPts[bi], tipPt, headAngle, 2.5)) {
+          fwdPts = fwdPts.slice(bi);
+        }
+      }
+      const full = [...backTail, ...fwdPts];
+      const stem = trimPolylineEnd(full, Math.min(M.headW * 0.8, afterWalk.length));
+      return {
+        kind: arrow.kind, color: arrow.color, apexPoint: apexPt, tipPoint: tipPt,
+        headCenter, headAngle, headLength: M.headW, headWidth: M.headW,
+        stemLineWidth: M.stemLW, outlineWidth: 1.0, outlineColor: '#FFFFFF',
+        stemPoints: stem, collisionPolyline: full, isHeadOnly: false, isCompound: false, notch: 2 * (M.headW / 13)
+      };
+    }
+
+    if (afterWalk.length <= 0) return null;
+    const ang = headingAngle(afterWalk.points, afterWalk.length, M.dirChord);
+    if (ang === null) return null;
+    const half = M.headW * 0.5;
+    return {
+      kind: arrow.kind, color: arrow.color, apexPoint: apexPt,
+      tipPoint: { x: apexPt.x + Math.cos(ang) * half, y: apexPt.y + Math.sin(ang) * half },
+      headCenter: apexPt, headAngle: ang, headLength: M.headW, headWidth: M.headW,
+      stemLineWidth: M.stemLW, outlineWidth: 1.0, outlineColor: '#FFFFFF',
+      stemPoints: [], collisionPolyline: [apexPt], isHeadOnly: true, isCompound: false, notch: 2 * (M.headW / 13)
+    };
+  }
+
+  function collides(a, b) {
+    if (dist(a.apexPoint, b.apexPoint) < M.anchorAvoid) return true;
+    if (dist(a.tipPoint, b.tipPoint) < M.tipAvoid) return true;
+    if (dist(a.apexPoint, b.tipPoint) < M.anchorTipAvoid) return true;
+    if (dist(b.apexPoint, a.tipPoint) < M.anchorTipAvoid) return true;
+    if (dist(a.headCenter, b.headCenter) < M.headCenterAvoid) return true;
+    if (minDistPointToPolyline(a.headCenter, b.collisionPolyline) < M.headToStemAvoid) return true;
+    if (minDistPointToPolyline(b.headCenter, a.collisionPolyline) < M.headToStemAvoid) return true;
+    return minDistPolylines(a.collisionPolyline, b.collisionPolyline) < M.stemToStemAvoid;
+  }
+
+  const ordered = [
+    ...(M.hidesTurns ? [] : arrows.filter(a => a.kind === 'turn')),
+    ...arrows.filter(a => a.kind === 'start')
+  ];
+  const placed = [];
+  for (const cand of ordered) {
+    const r = resolveOne(cand);
+    if (r && !placed.some(p => collides(r, p))) placed.push(r);
+  }
+  return { placed, simplifiedPts: null, chevrons: [] };
+}
+
+// ============================================================
+// 6. UNIFIED 2D GEOMETRY ENGINE (Powers Plans A, B, and C!)
+// ============================================================
+function simplifyDPWithPins(pts, pinnedSet, epsilon) {
+  function dpRange(i0, i1) {
+    if (i1 <= i0 + 1) return [i0, i1];
+    let maxD = -1, idx = i0;
+    for (let i = i0 + 1; i < i1; i++) {
+      const d = distPointToSegment(pts[i], pts[i0], pts[i1]);
+      if (d > maxD) { maxD = d; idx = i; }
+    }
+    if (maxD > epsilon) {
+      const left = dpRange(i0, idx);
+      const right = dpRange(idx, i1);
+      return [...left.slice(0, -1), ...right];
+    }
+    return [i0, i1];
+  }
+
+  const pins = Array.from(pinnedSet).sort((a, b) => a - b);
+  const kept = [];
+  for (let k = 0; k < pins.length - 1; k++) {
+    const seg = dpRange(pins[k], pins[k + 1]);
+    if (kept.length) kept.pop();
+    kept.push(...seg);
+  }
+  return kept;
+}
+
+function buildArcTable(pts, geoRef) {
+  const cumS = [0];
+  const cumG = [geoRef[0]];
+  for (let i = 1; i < pts.length; i++) {
+    cumS.push(cumS[i - 1] + dist(pts[i - 1], pts[i]));
+    cumG.push(geoRef[i]);
+  }
+  return { pts, cumS, cumG, totalS: cumS[cumS.length - 1] };
+}
+
+function sampleAtS(table, s) {
+  const { pts, cumS, totalS } = table;
+  const clamped = Math.max(0, Math.min(totalS, s));
+  for (let i = 0; i < pts.length - 1; i++) {
+    if (clamped <= cumS[i + 1] || i === pts.length - 2) {
+      const seg = cumS[i + 1] - cumS[i];
+      const t = seg > 1e-6 ? (clamped - cumS[i]) / seg : 0;
+      return {
+        x: pts[i].x + (pts[i + 1].x - pts[i].x) * t,
+        y: pts[i].y + (pts[i + 1].y - pts[i].y) * t
+      };
+    }
+  }
+  return pts[pts.length - 1];
+}
+
+function sAtGeoDist(table, targetG) {
+  const { cumS, cumG } = table;
+  if (targetG <= cumG[0]) return cumS[0];
+  for (let i = 0; i < cumG.length - 1; i++) {
+    if (targetG <= cumG[i + 1] || i === cumG.length - 2) {
+      const seg = cumG[i + 1] - cumG[i];
+      const t = seg > 1e-6 ? Math.max(0, Math.min(1, (targetG - cumG[i]) / seg)) : 0;
+      return cumS[i] + (cumS[i + 1] - cumS[i]) * t;
+    }
+  }
+  return cumS[cumS.length - 1];
+}
+
+function slicePolylineByS(table, s0, s1) {
+  const start = Math.max(0, Math.min(table.totalS, s0));
+  const end = Math.max(start, Math.min(table.totalS, s1));
+  if (end - start < 1e-4) return [sampleAtS(table, start)];
+  const out = [sampleAtS(table, start)];
+  for (let i = 1; i < table.pts.length - 1; i++) {
+    if (table.cumS[i] > start + 1e-4 && table.cumS[i] < end - 1e-4) {
+      out.push(table.pts[i]);
+    }
+  }
+  out.push(sampleAtS(table, end));
+  return out;
+}
+
+function filletPolyline(pts, radius) {
+  if (pts.length < 3 || radius <= 0) return pts;
+  const out = [pts[0]];
+  for (let i = 1; i < pts.length - 1; i++) {
+    const prev = pts[i - 1], cur = pts[i], next = pts[i + 1];
+    const d1 = dist(prev, cur), d2 = dist(cur, next);
+    if (d1 < 1e-3 || d2 < 1e-3) { out.push(cur); continue; }
+    const r = Math.min(radius, d1 * 0.35, d2 * 0.35);
+    const pA = { x: cur.x - (cur.x - prev.x) * (r / d1), y: cur.y - (cur.y - prev.y) * (r / d1) };
+    const pB = { x: cur.x + (next.x - cur.x) * (r / d2), y: cur.y + (next.y - cur.y) * (r / d2) };
+    out.push(pA);
+    for (let k = 1; k <= 3; k++) {
+      const t = k / 4, mt = 1 - t;
+      out.push({
+        x: mt * mt * pA.x + 2 * mt * t * cur.x + t * t * pB.x,
+        y: mt * mt * pA.y + 2 * mt * t * cur.y + t * t * pB.y
+      });
+    }
+    out.push(pB);
+  }
+  out.push(pts[pts.length - 1]);
+  return out;
+}
+
+/**
+ * Curvature-Zone Expansion:
+ * On multi-vertex bends (hairpin U-turns, wide curved corners), the turn waypoint sits at the
+ * bend entry while the bend actually completes 1–3 vertices later. Walking across consecutive
+ * same-sign turns keeps the exit leg anchored AFTER the bend completes so U-turns draw a real ∩ arc.
+ */
+function expandMonotoneBendEnd(table, startSimpIdx, maxBendArc, maxBendGeo) {
+  const { pts, cumS, cumG } = table;
+  if (startSimpIdx <= 0 || startSimpIdx >= pts.length - 1) return startSimpIdx;
+
+  const headingAt = (i) => Math.atan2(pts[i + 1].y - pts[i].y, pts[i + 1].x - pts[i].x);
+  let prevH = headingAt(startSimpIdx - 1);
+  let curH = headingAt(startSimpIdx);
+  let delta0 = signedAngleDiff(curH, prevH);
+  const minTurnRad = 18 * Math.PI / 180;
+  if (Math.abs(delta0) < minTurnRad) return startSimpIdx;
+
+  const bendSign = delta0 > 0 ? 1 : -1;
+  let cumAngle = Math.abs(delta0);
+  let endIdx = startSimpIdx;
+  const originS = cumS[startSimpIdx];
+  const originG = cumG[startSimpIdx];
+
+  for (let i = startSimpIdx + 1; i < pts.length - 1; i++) {
+    const spanS = cumS[i] - originS;
+    const spanG = cumG[i] - originG;
+    if (spanS > maxBendArc || spanG > maxBendGeo) break;
+    const nextH = headingAt(i);
+    const stepDelta = signedAngleDiff(nextH, curH);
+    // Continue only while bending in the SAME direction and total angle stays within a U-turn (< 215°)
+    if (stepDelta * bendSign > 0 && Math.abs(stepDelta) >= minTurnRad && (cumAngle + Math.abs(stepDelta)) <= 215 * Math.PI / 180) {
+      cumAngle += Math.abs(stepDelta);
+      endIdx = i;
+      curH = nextH;
+    } else {
+      break;
+    }
+  }
+  return endIdx;
+}
+
+function solveUnifiedLayout(routeData, userDist, project, metersPerPoint, options) {
+  const { geoPts, cumGeo, totalGeo, turnIndices } = routeData;
+  const {
+    maxClusters,
+    includeStartArrow,
+    includeInlineChevrons,
+    allowHeadOnlyFallback,
+    headLength,
+    headWidth,
+    stemWidth,
+    outlineWidth,
+    colorMode, // 'route' | 'whiteClimb' | 'whiteDark'
+    viewportSize = { width: 162, height: 197 },
+    filletRadius = 2.6,
+    notch = 1.6
+  } = options;
+
+  // Mild zoom-out scale-down (same smooth feel, single factor applied to base unit)
+  const scaleStart = 2.6, hideTurnsMpp = 6.5, minScale = 0.72;
+  let zoomScale = 1.0;
+  const hidesTurns = metersPerPoint > hideTurnsMpp;
+  if (hidesTurns) {
+    zoomScale = minScale;
+  } else if (metersPerPoint > scaleStart) {
+    const p = (metersPerPoint - scaleStart) / (hideTurnsMpp - scaleStart);
+    zoomScale = 1.0 - (1.0 - minScale) * p;
+  }
+
+  const H = headLength * zoomScale;
+  const HW = headWidth * zoomScale;
+  const SW = stemWidth * (0.82 + 0.18 * zoomScale);
+  const OW = outlineWidth;
+  const W = SW + OW * 2;
+
+  // 5 Core Scale-Invariant Geometric Parameters
+  const epsilon = Math.max(1.1, 0.22 * W);               // 1. Screen-space DP tolerance
+  const gap = Math.max(2.0, 0.35 * W);                   // 2. Universal clearance gap
+  const seatLen = 0.78 * H;                              // Arrowhead seat arc length
+  const selfRequired = SW * 0.5 + OW * 2 + gap * 0.55;   // Exact outer-halo clearance
+  // Add small margin past exact straight-line halo exit so float rounding & gentle curves never trigger false self-collision
+  const neckLen = H + selfRequired + 0.8;
+  const minSeatRho = 0.92;                               // 3. Chord-to-arc seat straightness
+
+  const beforeTarget = 0.95 * H;                         // 4. Ideal arm proportions
+  const afterTarget = 1.65 * H;
+  const mergeSpacing = 2.5 * H;
+  const maxClusterSpan = 4.5 * H;
+  const viewportMinSide = Math.min(viewportSize.width, viewportSize.height);
+  const maxBendZoneArc = viewportMinSide * 0.65;         // Keep full U-turn cap intact while comfortably inside watch screen
+  const maxRoundaboutSpan = viewportMinSide * 0.72;      // Keep entry->arc->exit as ONE continuous roundabout arrow while in view
+  const maxGeoBefore = 45;                               // 5. Geographic local-context cap
+  const maxGeoAfter = 65;
+
+  // Stage 1: Screen-space DP simplification with pinned endpoints & turn anchors
+  const rawScreen = geoPts.map(project);
+  const pins = new Set([0, geoPts.length - 1, ...turnIndices]);
+  const keptIdx = simplifyDPWithPins(rawScreen, pins, epsilon);
+  const simpPts = keptIdx.map(i => rawScreen[i]);
+  const simpGeo = keptIdx.map(i => cumGeo[i]);
+  const table = buildArcTable(simpPts, simpGeo);
+
+  const rawToSimpIndex = new Map();
+  keptIdx.forEach((rawI, simpI) => rawToSimpIndex.set(rawI, simpI));
+
+  // Stage 2: Gather upcoming & recently passed turns
+  const LOOKAHEAD = 120, KEEP_BEHIND = 12;
+  const upcoming = [];
+  let passed = [];
+  for (const apex of turnIndices) {
+    const d = cumGeo[apex] - userDist;
+    if (d >= 0 && d <= LOOKAHEAD) upcoming.push({ apex, d });
+    else if (d < 0 && -d <= KEEP_BEHIND) passed.push({ apex, behind: -d });
+  }
+  upcoming.sort((a, b) => a.d - b.d);
+  const effKeep = upcoming.length ? Math.min(KEEP_BEHIND, upcoming[0].d * 0.5) : KEEP_BEHIND;
+  passed = passed.filter(p => p.behind <= effKeep).sort((a, b) => a.behind - b.behind);
+
+  function toTurnItem(apex, isPassed) {
+    const simpIdx = rawToSimpIndex.get(apex);
+    // Expand monotone multi-vertex bends (e.g. hairpin U-turn cap) while comfortably inside watch viewport
+    const endSimpIdx = expandMonotoneBendEnd(table, simpIdx, maxBendZoneArc, 45);
+    return {
+      apex,
+      turnType: geoPts[apex].turn,
+      simpIdx,
+      endSimpIdx,
+      startS: table.cumS[simpIdx],
+      endS: table.cumS[endSimpIdx],
+      startG: cumGeo[apex],
+      endG: table.cumG[endSimpIdx],
+      isPassed,
+      expandedBend: endSimpIdx > simpIdx
+    };
+  }
+
+  const orderedUpcoming = upcoming.map(u => toTurnItem(u.apex, false));
+  const orderedPassed = passed.map(p => toTurnItem(p.apex, true));
+
+  // Stage 3: Screen-Space Turn Clustering (+ Semantic Roundabout Entry->Exit Continuity)
+  function buildClusters(items) {
+    const clusters = [];
+    for (const item of items) {
+      const prev = clusters[clusters.length - 1];
+      const isRoundaboutPair = prev && prev.turns.length === 1 && prev.turns[0].turnType === 'roundabout';
+      const spanFromFirst = item.endS - prev?.firstS;
+      const shouldMergeRoundabout = isRoundaboutPair && spanFromFirst <= maxRoundaboutSpan;
+      const shouldMergeProximity = prev &&
+        (item.startS - prev.lastS) < mergeSpacing &&
+        spanFromFirst <= maxClusterSpan;
+      if (shouldMergeRoundabout || shouldMergeProximity) {
+        prev.turns.push(item);
+        prev.lastS = Math.max(prev.lastS, item.endS);
+        prev.lastG = Math.max(prev.lastG, item.endG);
+        prev.expandedBend = prev.expandedBend || item.expandedBend;
+      } else {
+        clusters.push({
+          turns: [item],
+          firstS: item.startS,
+          lastS: item.endS,
+          firstG: item.startG,
+          lastG: item.endG,
+          isPassed: item.isPassed,
+          expandedBend: item.expandedBend
+        });
+      }
+    }
+    return clusters;
+  }
+
+  const clusters = hidesTurns ? [] : [
+    ...buildClusters(orderedUpcoming),
+    ...buildClusters(orderedPassed)
+  ].slice(0, maxClusters);
+
+  // Stage 4: Single-Arrow Geometric Solver (Seat Straightness + Unified Self-Clearance)
+  function seatStraightness(sTip) {
+    const s0 = sTip - seatLen;
+    if (s0 < 0) return 0;
+    return dist(sampleAtS(table, s0), sampleAtS(table, sTip)) / seatLen;
+  }
+
+  function seatAngle(sTip) {
+    const p0 = sampleAtS(table, Math.max(0, sTip - seatLen));
+    const p1 = sampleAtS(table, sTip);
+    const dx = p1.x - p0.x, dy = p1.y - p0.y;
+    return Math.hypot(dx, dy) < 1e-4 ? null : Math.atan2(dy, dx);
+  }
+
+  function checkSelfClearance(sStart, sTip) {
+    const ang = seatAngle(sTip);
+    if (ang === null) return { ok: false, minClear: 0 };
+    const tip = sampleAtS(table, sTip);
+    const tri = buildTriangleVerts(tip, ang, H, HW);
+
+    // 1) Head vs non-neck body
+    let minClear = Infinity;
+    const bodyEnd = sTip - neckLen;
+    if (bodyEnd > sStart + 0.05) {
+      const body = slicePolylineByS(table, sStart, bodyEnd);
+      const dHead = minDistTriangleToPolyline(tri, body);
+      minClear = Math.min(minClear, dHead - (SW * 0.5 + OW * 2));
+      if (dHead < selfRequired) return { ok: false, minClear, ang, tip, tri };
+    }
+
+    // 2) Zero-angle-threshold tail separation invariant:
+    //    The drawn tail start P(sStart) must visually separate from the rest of the stem by at least
+    //    one outer stroke width W (otherwise incoming and outgoing outlines fuse into a single blob).
+    const tailSkipArc = W + 0.6;
+    const stemEnd = sTip - seatLen * 0.9;
+    if (stemEnd - sStart > tailSkipArc) {
+      const startPt = sampleAtS(table, sStart);
+      const restStem = slicePolylineByS(table, sStart + tailSkipArc, stemEnd);
+      const dTail = minDistPointToPolyline(startPt, restStem);
+      if (dTail < W) {
+        return { ok: false, minClear: Math.min(minClear, dTail - W), ang, tip, tri };
+      }
+    }
+
+    return { ok: true, minClear, ang, tip, tri };
+  }
+
+  function resolveStyleColors(geoColorDist) {
+    const routeCol = colorAtGeoDist(geoColorDist, totalGeo);
+    if (colorMode === 'whiteDark') return { fill: '#FFFFFF', outline: '#0B0D10' };
+    if (colorMode === 'whiteClimb') return { fill: '#FFFFFF', outline: routeCol };
+    return { fill: routeCol, outline: '#FFFFFF' }; // 'route' (climb-color-faithful!)
+  }
+
+  function solveInterval(kind, firstS, lastS, minS, maxS, targetBefore, targetAfter, geoColorDist, isCompound, isExpandedBend) {
+    let sStart = Math.max(minS, firstS - targetBefore);
+    let sTip = Math.min(maxS, lastS + targetAfter);
+
+    // Ensure arrowhead seat lies cleanly on an unbent exit segment
+    if (sTip - sStart >= seatLen && seatStraightness(sTip) < minSeatRho) {
+      let found = null;
+      for (let delta = 1.5; delta <= 0.9 * H; delta += 1.5) {
+        const cand = Math.min(maxS, sTip + delta);
+        if (cand - sStart >= seatLen && seatStraightness(cand) >= minSeatRho) {
+          found = cand; break;
+        }
+      }
+      if (found === null) {
+        for (let delta = 1.5; delta <= Math.max(0, sTip - lastS - H * 0.5); delta += 1.5) {
+          const cand = sTip - delta;
+          if (cand - sStart >= seatLen && seatStraightness(cand) >= minSeatRho) {
+            found = cand; break;
+          }
+        }
+      }
+      if (found !== null) sTip = found;
+    }
+
+    // Step A: If self-colliding (acute turn / diverging hairpin), try extending sTip slightly within budget
+    let clearCheck = checkSelfClearance(sStart, sTip);
+    if (!clearCheck.ok) {
+      for (let delta = 1.5; delta <= 1.45 * H; delta += 1.5) {
+        const cand = Math.min(maxS, sTip + delta);
+        if (cand <= sTip + 0.5) break;
+        if (seatStraightness(cand) >= minSeatRho * 0.96) {
+          const test = checkSelfClearance(sStart, cand);
+          if (test.ok) {
+            sTip = cand;
+            clearCheck = test;
+            break;
+          }
+        }
+      }
+    }
+
+    // Step B: If still colliding (narrow U-turn / out-and-back / driveway hook / tiny roundabout), trim sStart forward monotonically
+    if (!clearCheck.ok) {
+      const limitStart = Math.max(sStart, sTip - seatLen);
+      for (let stepS = sStart + 1; stepS <= limitStart; stepS += 1) {
+        const test = checkSelfClearance(stepS, sTip);
+        if (test.ok) {
+          sStart = stepS;
+          clearCheck = test;
+          break;
+        }
+      }
+      if (!clearCheck.ok) {
+        sStart = Math.max(sStart, sTip - seatLen);
+        clearCheck = checkSelfClearance(sStart, sTip);
+      }
+    }
+
+    const totalArc = sTip - sStart;
+    const postBendArc = sTip - lastS;
+    const { fill, outline } = resolveStyleColors(geoColorDist);
+
+    if (totalArc >= H * 1.05 && postBendArc >= H * 0.72 && clearCheck.ang !== null) {
+      const fullPts = slicePolylineByS(table, sStart, sTip);
+      const trimmed = trimPolylineEnd(fullPts, Math.min(seatLen * 0.95, totalArc * 0.85));
+      const smoothed = filletPolyline(trimmed, filletRadius);
+      return {
+        kind,
+        color: fill,
+        outlineColor: outline,
+        outlineWidth: OW,
+        apexPoint: sampleAtS(table, firstS),
+        tipPoint: clearCheck.tip,
+        headAngle: clearCheck.ang,
+        headLength: H,
+        headWidth: HW,
+        stemLineWidth: SW,
+        stemPoints: smoothed,
+        collisionPolyline: fullPts,
+        headTri: clearCheck.tri,
+        isHeadOnly: false,
+        isCompound: isCompound || isExpandedBend,
+        sStart, sTip,
+        notch: notch * zoomScale,
+        selfClearance: clearCheck.minClear
+      };
+    }
+
+    // Step C: Graceful degradation when tightly constrained
+    if (!allowHeadOnlyFallback) return null;
+    const lookS = Math.min(maxS, lastS + Math.max(4, H * 0.65));
+    if (lookS <= lastS + 0.5) return null;
+    const p0 = sampleAtS(table, lastS), p1 = sampleAtS(table, lookS);
+    const ang = Math.atan2(p1.y - p0.y, p1.x - p0.x);
+    const tip = { x: p0.x + Math.cos(ang) * H * 0.5, y: p0.y + Math.sin(ang) * H * 0.5 };
+    return {
+      kind,
+      color: fill,
+      outlineColor: outline,
+      outlineWidth: OW,
+      apexPoint: p0,
+      tipPoint: tip,
+      headAngle: ang,
+      headLength: H,
+      headWidth: HW,
+      stemLineWidth: SW,
+      stemPoints: [],
+      collisionPolyline: [p0],
+      headTri: buildTriangleVerts(tip, ang, H, HW),
+      isHeadOnly: true,
+      isCompound: false,
+      sStart: lastS, sTip: lastS,
+      notch: notch * zoomScale,
+      selfClearance: Infinity
+    };
+  }
+
+  // Stage 5: Unified 2D Footprint Collision
+  function arrowsCollide(a, b) {
+    const reqStemStem = SW + OW * 2 + gap;
+    const reqHeadStem = SW * 0.5 + OW * 2 + gap;
+    const reqHeadHead = OW * 2 + gap;
+    if (minDistTriangles(a.headTri, b.headTri) < reqHeadHead) return true;
+    if (minDistTriangleToPolyline(a.headTri, b.collisionPolyline) < reqHeadStem) return true;
+    if (minDistTriangleToPolyline(b.headTri, a.collisionPolyline) < reqHeadStem) return true;
+    if (minDistPolylines(a.collisionPolyline, b.collisionPolyline) < reqStemStem) return true;
+    return false;
+  }
+
+  const placed = [];
+  for (let i = 0; i < clusters.length; i++) {
+    const c = clusters[i];
+    const geoMinS = sAtGeoDist(table, Math.max(0, c.firstG - maxGeoBefore));
+    const geoMaxS = sAtGeoDist(table, Math.min(totalGeo, c.lastG + maxGeoAfter));
+
+    let minS = geoMinS, maxS = geoMaxS;
+    if (i > 0 && !c.isPassed && !clusters[i - 1].isPassed) {
+      const mid = (clusters[i - 1].lastS + c.firstS) * 0.5;
+      minS = Math.max(minS, mid + gap * 0.6);
+    }
+    if (i + 1 < clusters.length && !c.isPassed && !clusters[i + 1].isPassed) {
+      const mid = (c.lastS + clusters[i + 1].firstS) * 0.5;
+      maxS = Math.min(maxS, mid - gap * 0.6);
+    }
+
+    const resolved = solveInterval(
+      'turn',
+      c.firstS, c.lastS,
+      minS, maxS,
+      beforeTarget, afterTarget,
+      c.firstG,
+      c.turns.length > 1,
+      c.expandedBend
+    );
+    if (resolved && !placed.some(p => arrowsCollide(resolved, p))) {
+      placed.push(resolved);
+    }
+  }
+
+  if (includeStartArrow && table.totalS > H * 0.6) {
+    const startMaxS = sAtGeoDist(table, Math.min(totalGeo, 75));
+    const startResolved = solveInterval('start', 0, 0, 0, startMaxS, 0, 1.9 * H, 0, false, false);
+    if (startResolved && !placed.some(p => arrowsCollide(startResolved, p))) {
+      placed.push(startResolved);
+    }
+  }
+
+  // Inline Chevrons (Plan A)
+  const chevrons = [];
+  if (includeInlineChevrons && table.totalS >= 18) {
+    const spacing = 30, marginFromEnds = 14;
+    for (let s = marginFromEnds; s <= table.totalS - marginFromEnds; s += spacing) {
+      let sampleS = s;
+      const checkLocal = (cs) => dist(sampleAtS(table, Math.max(0, cs - 3)), sampleAtS(table, Math.min(table.totalS, cs + 3))) / 6;
+      if (checkLocal(sampleS) < 0.94) {
+        if (s + 5 < table.totalS - marginFromEnds && checkLocal(s + 5) >= 0.94) sampleS = s + 5;
+        else if (s - 5 > marginFromEnds && checkLocal(s - 5) >= 0.94) sampleS = s - 5;
+        else continue;
+      }
+      const pt = sampleAtS(table, sampleS);
+      const nearFocus = placed.some(a =>
+        (sampleS >= a.sStart - 8 && sampleS <= a.sTip + 8) ||
+        minDistPointToPolyline(pt, a.collisionPolyline) < 9 ||
+        minDistTriangleToPolyline(a.headTri, [pt]) < 7
+      );
+      if (nearFocus) continue;
+      const pA = sampleAtS(table, Math.max(0, sampleS - 2.5));
+      const pB = sampleAtS(table, Math.min(table.totalS, sampleS + 2.5));
+      chevrons.push({ pt, angle: Math.atan2(pB.y - pA.y, pB.x - pA.x) });
+    }
+  }
+
+  return { placed, simplifiedPts: simpPts, chevrons };
+}
+
+// ============================================================
+// 7. Rendering
+// ============================================================
+function drawMapBackground(ctx, w, h, mpp) {
+  const isDark = state.mapStyle === 'dark';
+  ctx.fillStyle = isDark ? '#141920' : '#EBE8DF';
+  ctx.fillRect(0, 0, w, h);
+
+  const ppm = 1 / mpp;
+  const gridM = mpp > 3 ? 100 : (mpp > 1.2 ? 50 : 25);
+  const stepPx = gridM * ppm;
+  if (stepPx >= 10) {
+    const cx = w / 2 - state.panX * ppm;
+    const cy = h / 2 + state.panY * ppm;
+    const startX = ((cx % stepPx) + stepPx) % stepPx;
+    const startY = ((cy % stepPx) + stepPx) % stepPx;
+
+    ctx.strokeStyle = isDark ? 'rgba(255,255,255,0.055)' : 'rgba(60,55,45,0.08)';
+    ctx.lineWidth = 1;
+    ctx.beginPath();
+    for (let x = startX; x < w; x += stepPx) { ctx.moveTo(x, 0); ctx.lineTo(x, h); }
+    for (let y = startY; y < h; y += stepPx) { ctx.moveTo(0, y); ctx.lineTo(w, y); }
+    ctx.stroke();
+
+    ctx.fillStyle = isDark ? 'rgba(46, 78, 56, 0.22)' : 'rgba(182, 214, 168, 0.45)';
+    const bx = cx - 45 * ppm, by = cy - 45 * ppm;
+    ctx.beginPath();
+    ctx.roundRect(bx, by, 38 * ppm, 32 * ppm, 6);
+    ctx.fill();
+  }
+}
+
+function drawRoute(ctx, routeData, project) {
+  const { geoPts, totalGeo } = routeData;
+  const screenPts = geoPts.map(project);
+  const style = getRouteStyleColors();
+  const lineWidth = 5, outlineWidth = 2;
+
+  ctx.lineCap = 'round';
+  ctx.lineJoin = 'round';
+
+  if (state.routeColor === 'blue') {
+    ctx.beginPath();
+    screenPts.forEach((p, i) => i === 0 ? ctx.moveTo(p.x, p.y) : ctx.lineTo(p.x, p.y));
+    ctx.strokeStyle = style.outline;
+    ctx.lineWidth = lineWidth + outlineWidth;
+    ctx.stroke();
+    ctx.strokeStyle = style.blue;
+    ctx.lineWidth = lineWidth;
+    ctx.stroke();
+  } else {
+    const segCount = 44;
+    const densePts = [];
+    for (let i = 0; i <= segCount; i++) {
+      const g = (i / segCount) * totalGeo;
+      densePts.push({ p: project(sampleGeoPosition(routeData, g).pt), frac: i / segCount });
+    }
+    ctx.beginPath();
+    densePts.forEach((d, i) => i === 0 ? ctx.moveTo(d.p.x, d.p.y) : ctx.lineTo(d.p.x, d.p.y));
+    ctx.strokeStyle = style.climbOutline;
+    ctx.lineWidth = lineWidth + outlineWidth;
+    ctx.stroke();
+    for (let i = 0; i < densePts.length - 1; i++) {
+      ctx.beginPath();
+      ctx.moveTo(densePts[i].p.x, densePts[i].p.y);
+      ctx.lineTo(densePts[i + 1].p.x, densePts[i + 1].p.y);
+      ctx.strokeStyle = getClimbColorAtFraction(densePts[i].frac);
+      ctx.lineWidth = lineWidth;
+      ctx.stroke();
+    }
+  }
+}
+
+function drawInlineChevrons(ctx, chevrons) {
+  if (!chevrons.length) return;
+  ctx.save();
+  ctx.strokeStyle = 'rgba(255, 255, 255, 0.94)';
+  ctx.lineWidth = 1.45;
+  ctx.lineCap = 'round';
+  ctx.lineJoin = 'round';
+  const sz = 2.0;
+  for (const ch of chevrons) {
+    ctx.save();
+    ctx.translate(ch.pt.x, ch.pt.y);
+    ctx.rotate(ch.angle);
+    ctx.beginPath();
+    ctx.moveTo(-sz * 0.8, -sz);
+    ctx.lineTo(sz * 0.7, 0);
+    ctx.lineTo(-sz * 0.8, sz);
+    ctx.stroke();
+    ctx.restore();
+  }
+  ctx.restore();
+}
+
+function drawResolvedArrow(ctx, a) {
+  const len = a.headLength;
+  const hw = a.headWidth * 0.5;
+  const notch = a.notch ?? 1.8;
+  const c = Math.cos(a.headAngle), s = Math.sin(a.headAngle);
+  const rot = (lx, ly) => ({
+    x: a.tipPoint.x + lx * c - ly * s,
+    y: a.tipPoint.y + lx * s + ly * c
+  });
+
+  const p0 = rot(0, 0), p1 = rot(-len, -hw), p2 = rot(-len + notch, 0), p3 = rot(-len, hw);
+  const drawHeadPath = () => {
+    ctx.beginPath();
+    ctx.moveTo(p0.x, p0.y); ctx.lineTo(p1.x, p1.y); ctx.lineTo(p2.x, p2.y); ctx.lineTo(p3.x, p3.y);
+    ctx.closePath();
+  };
+  const drawStemPath = () => {
+    if (a.stemPoints.length < 2) return false;
+    ctx.beginPath();
+    a.stemPoints.forEach((p, i) => i === 0 ? ctx.moveTo(p.x, p.y) : ctx.lineTo(p.x, p.y));
+    return true;
+  };
+
+  ctx.save();
+  ctx.lineCap = 'round';
+  ctx.lineJoin = 'round';
+
+  if (a.outlineColor && a.outlineWidth > 0) {
+    if (drawStemPath()) {
+      ctx.strokeStyle = a.outlineColor;
+      ctx.lineWidth = a.stemLineWidth + a.outlineWidth * 2;
+      ctx.stroke();
+    }
+    drawHeadPath();
+    ctx.fillStyle = a.outlineColor;
+    ctx.fill();
+    ctx.strokeStyle = a.outlineColor;
+    ctx.lineWidth = a.outlineWidth * 2;
+    ctx.stroke();
+  }
+
+  if (drawStemPath()) {
+    ctx.strokeStyle = a.color;
+    ctx.lineWidth = a.stemLineWidth;
+    ctx.stroke();
+  }
+  drawHeadPath();
+  ctx.fillStyle = a.color;
+  ctx.fill();
+  ctx.restore();
+}
+
+function drawEndpointsAndUser(ctx, routeData, userPos, project) {
+  const startPt = project(routeData.geoPts[0]);
+  const endPt = project(routeData.geoPts[routeData.geoPts.length - 1]);
+  const userPt = project(userPos.pt);
+
+  ctx.save();
+  ctx.beginPath(); ctx.arc(startPt.x, startPt.y, 5, 0, Math.PI * 2);
+  ctx.fillStyle = '#30D158'; ctx.fill(); ctx.strokeStyle = '#FFF'; ctx.lineWidth = 1.5; ctx.stroke();
+
+  ctx.beginPath(); ctx.arc(endPt.x, endPt.y, 5, 0, Math.PI * 2);
+  ctx.fillStyle = '#FF453A'; ctx.fill(); ctx.strokeStyle = '#FFF'; ctx.lineWidth = 1.5; ctx.stroke();
+
+  ctx.beginPath(); ctx.arc(userPt.x, userPt.y, 6.2, 0, Math.PI * 2);
+  ctx.fillStyle = 'rgba(10, 132, 255, 0.25)'; ctx.fill();
+  ctx.beginPath(); ctx.arc(userPt.x, userPt.y, 4.0, 0, Math.PI * 2);
+  ctx.fillStyle = '#FFFFFF'; ctx.fill();
+  ctx.beginPath(); ctx.arc(userPt.x, userPt.y, 2.6, 0, Math.PI * 2);
+  ctx.fillStyle = '#0A84FF'; ctx.fill();
+  ctx.restore();
+}
+
+function drawDebugOverlay(ctx, routeData, project, result) {
+  ctx.save();
+  for (const idx of routeData.turnIndices) {
+    const p = project(routeData.geoPts[idx]);
+    ctx.beginPath(); ctx.arc(p.x, p.y, 3, 0, Math.PI * 2);
+    ctx.fillStyle = '#FFD60A'; ctx.fill(); ctx.strokeStyle = '#000'; ctx.lineWidth = 1; ctx.stroke();
+  }
+  if (result.simplifiedPts) {
+    ctx.fillStyle = 'rgba(191, 90, 242, 0.9)';
+    for (const p of result.simplifiedPts) ctx.fillRect(p.x - 1.5, p.y - 1.5, 3, 3);
+  }
+  ctx.restore();
+}
+
+function drawWatchHUDChrome(ctx, w, h, mpp) {
+  const isDark = state.mapStyle === 'dark';
+  const barMeters = mpp > 4 ? 200 : (mpp > 1.8 ? 100 : (mpp > 0.7 ? 50 : 20));
+  const barPx = barMeters / mpp;
+  ctx.save();
+  ctx.strokeStyle = isDark ? 'rgba(255,255,255,0.6)' : 'rgba(0,0,0,0.6)';
+  ctx.fillStyle = isDark ? 'rgba(255,255,255,0.75)' : 'rgba(0,0,0,0.75)';
+  ctx.lineWidth = 1.5;
+  const x0 = 14, y0 = h - 14;
+  ctx.beginPath();
+  ctx.moveTo(x0, y0 - 3); ctx.lineTo(x0, y0);
+  ctx.lineTo(x0 + barPx, y0); ctx.lineTo(x0 + barPx, y0 - 3);
+  ctx.stroke();
+  ctx.font = '600 9px -apple-system, BlinkMacSystemFont, sans-serif';
+  ctx.fillText(`${barMeters}m`, x0, y0 - 5);
+  ctx.restore();
+}
+
+function evaluateQuality(placed) {
+  let minSelfGap = Infinity, minPairGap = Infinity, headOnlyCount = 0, compoundCount = 0;
+
+  for (const a of placed) {
+    if (a.isHeadOnly) headOnlyCount++;
+    if (a.isCompound) compoundCount++;
+    if (!a.isHeadOnly && a.collisionPolyline.length >= 2) {
+      const tri = a.headTri || buildTriangleVerts(a.tipPoint, a.headAngle, a.headLength, a.headWidth);
+      const outerHalo = a.stemLineWidth * 0.5 + a.outlineWidth * 2;
+      const neck = a.headLength + outerHalo + Math.max(1.2, 0.22 * (a.stemLineWidth + a.outlineWidth * 2)) + 0.8;
+      const body = trimPolylineEnd(a.collisionPolyline, neck);
+      if (body.length >= 2 && polylineLength(body) >= 0.5) {
+        const d = minDistTriangleToPolyline(tri, body) - outerHalo;
+        if (d < minSelfGap) minSelfGap = d;
+      }
+    }
+  }
+  for (let i = 0; i < placed.length; i++) {
+    for (let j = i + 1; j < placed.length; j++) {
+      const a = placed[i], b = placed[j];
+      const triA = a.headTri || buildTriangleVerts(a.tipPoint, a.headAngle, a.headLength, a.headWidth);
+      const triB = b.headTri || buildTriangleVerts(b.tipPoint, b.headAngle, b.headLength, b.headWidth);
+      const d = Math.min(
+        minDistTriangles(triA, triB) - (a.outlineWidth + b.outlineWidth),
+        minDistTriangleToPolyline(triA, b.collisionPolyline) - (b.stemLineWidth * 0.5 + a.outlineWidth + b.outlineWidth),
+        minDistTriangleToPolyline(triB, a.collisionPolyline) - (a.stemLineWidth * 0.5 + a.outlineWidth + b.outlineWidth),
+        minDistPolylines(a.collisionPolyline, b.collisionPolyline) - (a.stemLineWidth * 0.5 + b.stemLineWidth * 0.5 + a.outlineWidth + b.outlineWidth)
+      );
+      if (d < minPairGap) minPairGap = d;
+    }
+  }
+  return { count: placed.length, headOnlyCount, compoundCount, minSelfGap, minPairGap };
+}
+
+function renderStats(el, res) {
+  const q = evaluateQuality(res.placed);
+  const selfText = q.minSelfGap === Infinity ? t('statNoFold') : `${q.minSelfGap.toFixed(1)}pt`;
+  const selfClass = q.minSelfGap < 0.4 ? 'text-[var(--error)] font-semibold' : (q.minSelfGap < 1.8 ? 'text-[var(--warning)]' : 'text-[var(--success)]');
+  const pairText = q.minPairGap === Infinity ? '—' : `${q.minPairGap.toFixed(1)}pt`;
+  const pairClass = q.minPairGap < 1.0 ? 'text-[var(--error)] font-semibold' : 'text-[var(--success)]';
+
+  const badges = [];
+  if (q.compoundCount > 0) badges.push(`<span class="px-1 py-0.5 rounded bg-[var(--primary)]/15 text-[var(--primary)]">${t('statCompound')}×${q.compoundCount}</span>`);
+  if (q.headOnlyCount > 0) badges.push(`<span class="px-1 py-0.5 rounded bg-[var(--warning)]/15 text-[var(--warning)]">${t('statHeadOnly')}×${q.headOnlyCount}</span>`);
+  if (res.chevrons && res.chevrons.length) badges.push(`<span class="px-1 py-0.5 rounded bg-[var(--success)]/15 text-[var(--success)]">›×${res.chevrons.length}</span>`);
+
+  el.innerHTML = `
+    <div class="flex items-center justify-between gap-1">
+      <span>${t('statArrows')} <strong class="text-[var(--foreground)]">${q.count}</strong></span>
+      <span class="flex flex-wrap gap-1 justify-end">${badges.join('')}</span>
+    </div>
+    <div class="flex items-center justify-between">
+      <span>${t('statSelfGap')} <span class="${selfClass}">${selfText}</span></span>
+      <span>${t('statPairGap')} <span class="${pairClass}">${pairText}</span></span>
+    </div>
+  `;
+}
+
+// ============================================================
+// 8. Render All 4 Watches
+// ============================================================
+function renderAll() {
+  const scenario = SCENARIOS.find(s => s.id === state.scenarioId) || SCENARIOS[0];
+  const routeData = buildRouteData(scenario);
+  const userDist = routeData.totalGeo * state.progress;
+  const userPos = sampleGeoPosition(routeData, userDist);
+
+  const { width, height } = getWatchDimensions();
+  const dpr = window.devicePixelRatio || 2;
+  const mpp = getMetersPerPoint(state.zoom);
+  const ppm = 1 / mpp;
+
+  const project = (geoPt) => ({
+    x: width / 2 + (geoPt.x - state.panX) * ppm,
+    y: height / 2 - (geoPt.y - state.panY) * ppm
+  });
+
+  document.getElementById('scenarioDesc').textContent = scenario.desc[state.lang];
+  document.getElementById('zoomReadout').textContent = `z${state.zoom.toFixed(1)} · ${mpp.toFixed(2)} m/pt`;
+  document.getElementById('progressReadout').textContent = `${Math.round(state.progress * 100)}% · ${Math.round(userDist)}m / ${Math.round(routeData.totalGeo)}m`;
+
+  const configs = [
+    {
+      canvasId: 'canvasMaster',
+      statsId: 'statsMaster',
+      solve: () => solveMasterLayout(routeData, userDist, project)
+    },
+    {
+      canvasId: 'canvasCurrent',
+      statsId: 'statsCurrent',
+      solve: () => solveCurrentLayout(routeData, userDist, project, mpp)
+    },
+    {
+      canvasId: 'canvasPlanC',
+      statsId: 'statsPlanC',
+      solve: () => solveUnifiedLayout(routeData, userDist, project, mpp, {
+        maxClusters: 3,
+        includeStartArrow: true,
+        includeInlineChevrons: false,
+        allowHeadOnlyFallback: true,
+        headLength: 13.0,
+        headWidth: 13.0,
+        stemWidth: 5.0,
+        outlineWidth: 1.0,
+        colorMode: 'route',
+        viewportSize: { width, height },
+        filletRadius: 1.4,
+        notch: 2.0
+      })
+    },
+    {
+      canvasId: 'canvasPlanA',
+      statsId: 'statsPlanA',
+      solve: () => {
+        const showChevrons = state.planAChevrons === 'on';
+        document.getElementById('descPlanA').textContent = showChevrons ? t('descPlanAOn') : t('descPlanAOff');
+        return solveUnifiedLayout(routeData, userDist, project, mpp, {
+          maxClusters: 1,
+          includeStartArrow: !showChevrons,
+          includeInlineChevrons: showChevrons,
+          allowHeadOnlyFallback: !showChevrons,
+          headLength: 9.5,
+          headWidth: 9.0,
+          stemWidth: 3.6,
+          outlineWidth: 1.0,
+          colorMode: state.abColorMode,
+          viewportSize: { width, height },
+          filletRadius: 1.2,
+          notch: 1.4
+        });
+      }
+    },
+    {
+      canvasId: 'canvasPlanB',
+      statsId: 'statsPlanB',
+      solve: () => solveUnifiedLayout(routeData, userDist, project, mpp, {
+        maxClusters: 2,
+        includeStartArrow: true,
+        includeInlineChevrons: false,
+        allowHeadOnlyFallback: true,
+        headLength: 10.0,
+        headWidth: 9.5,
+        stemWidth: 4.0,
+        outlineWidth: 1.0,
+        colorMode: state.abColorMode,
+        viewportSize: { width, height },
+        filletRadius: 1.2,
+        notch: 1.5
+      })
+    }
+  ];
+
+  for (const cfg of configs) {
+    const canvas = document.getElementById(cfg.canvasId);
+    canvas.width = Math.round(width * dpr);
+    canvas.height = Math.round(height * dpr);
+    canvas.style.width = `${width}px`;
+    canvas.style.height = `${height}px`;
+    const ctx = canvas.getContext('2d');
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+
+    drawMapBackground(ctx, width, height, mpp);
+    drawRoute(ctx, routeData, project);
+
+    const res = cfg.solve();
+    if (res.chevrons && res.chevrons.length) drawInlineChevrons(ctx, res.chevrons);
+    for (let i = res.placed.length - 1; i >= 0; i--) {
+      drawResolvedArrow(ctx, res.placed[i]);
+    }
+    drawEndpointsAndUser(ctx, routeData, userPos, project);
+    if (state.showDebug) drawDebugOverlay(ctx, routeData, project, res);
+    drawWatchHUDChrome(ctx, width, height, mpp);
+
+    renderStats(document.getElementById(cfg.statsId), res);
+  }
+}
+
+// ============================================================
+// 9. UI Binding & Synchronized Interaction
+// ============================================================
+function applyLanguage() {
+  document.documentElement.lang = state.lang === 'en' ? 'en' : 'zh-CN';
+  document.title = t('pageTitle');
+  const ids = [
+    'hdrTitle', 'hdrSubtitle', 'lblScenarios', 'lblZoom', 'lblProgress',
+    'lblMapStyle', 'lblRouteColor', 'lblABColor', 'lblPlanAChevrons', 'lblWatchSize', 'lblDebug',
+    'titleMaster', 'badgeMaster', 'descMaster',
+    'titleCurrent', 'badgeCurrent', 'descCurrent',
+    'titlePlanC', 'badgePlanC', 'descPlanC',
+    'titlePlanA', 'badgePlanA',
+    'titlePlanB', 'badgePlanB', 'descPlanB',
+    'lblZoomPresets', 'footerLegend'
+  ];
+  for (const id of ids) {
+    const el = document.getElementById(id);
+    if (el) el.textContent = t(id);
+  }
+  document.getElementById('btnResetView').textContent = t('resetView');
+  document.getElementById('btnPlay').textContent = state.playing ? t('pause') : t('play');
+  document.querySelectorAll('[data-i18n]').forEach(el => {
+    el.textContent = t(el.dataset.i18n);
+  });
+  document.querySelectorAll('.lang-btn').forEach(btn => {
+    const active = state.lang === btn.dataset.val;
+    btn.className = 'lang-btn px-2 py-1.5 font-medium ' +
+      (btn.dataset.val === 'en' ? 'border-l border-[var(--border)] ' : '') +
+      (active ? 'bg-[var(--primary)] text-[var(--primary-foreground)]' : 'text-[var(--foreground)] hover:bg-[var(--accent)]');
+  });
+  buildScenarioTabs();
+}
+
+function updateToggleStyles() {
+  document.querySelectorAll('.toggle-btn').forEach(btn => {
+    const active = state[btn.dataset.group] === btn.dataset.val;
+    btn.className = 'toggle-btn px-2 py-1 rounded border text-xs ' + (
+      active
+        ? 'bg-[var(--primary)] text-[var(--primary-foreground)] border-[var(--primary)] font-medium'
+        : 'bg-[var(--background)] text-[var(--foreground)] border-[var(--border)] hover:bg-[var(--accent)]'
+    );
+  });
+}
+
+function buildScenarioTabs() {
+  const container = document.getElementById('scenarioTabs');
+  container.innerHTML = '';
+  for (const sc of SCENARIOS) {
+    const btn = document.createElement('button');
+    const active = sc.id === state.scenarioId;
+    btn.textContent = sc.name[state.lang];
+    btn.className = 'pill-btn px-2.5 py-1.5 rounded-lg text-xs border ' + (
+      active
+        ? 'bg-[var(--primary)] text-[var(--primary-foreground)] border-[var(--primary)] font-medium'
+        : 'bg-[var(--background)] text-[var(--foreground)] border-[var(--border)] hover:bg-[var(--accent)]'
+    );
+    btn.addEventListener('click', () => {
+      state.scenarioId = sc.id;
+      state.zoom = sc.defaultZoom;
+      state.progress = sc.defaultProgress;
+      state.panX = 0;
+      state.panY = 0;
+      document.getElementById('zoomSlider').value = state.zoom;
+      document.getElementById('progressSlider').value = state.progress;
+      buildScenarioTabs();
+      renderAll();
+    });
+    container.appendChild(btn);
+  }
+}
+
+document.getElementById('zoomSlider').addEventListener('input', e => {
+  state.zoom = parseFloat(e.target.value);
+  renderAll();
+});
+
+document.getElementById('progressSlider').addEventListener('input', e => {
+  state.progress = parseFloat(e.target.value);
+  renderAll();
+});
+
+document.getElementById('chkDebug').addEventListener('change', e => {
+  state.showDebug = e.target.checked;
+  renderAll();
+});
+
+document.getElementById('btnResetView').addEventListener('click', () => {
+  const sc = SCENARIOS.find(s => s.id === state.scenarioId);
+  state.zoom = sc.defaultZoom;
+  state.progress = sc.defaultProgress;
+  state.panX = 0;
+  state.panY = 0;
+  document.getElementById('zoomSlider').value = state.zoom;
+  document.getElementById('progressSlider').value = state.progress;
+  renderAll();
+});
+
+let playRaf = null, lastTs = 0;
+document.getElementById('btnPlay').addEventListener('click', () => {
+  state.playing = !state.playing;
+  const btn = document.getElementById('btnPlay');
+  btn.textContent = state.playing ? t('pause') : t('play');
+  if (state.playing) {
+    lastTs = performance.now();
+    const tick = (ts) => {
+      if (!state.playing) return;
+      const dt = Math.min(0.1, (ts - lastTs) / 1000);
+      lastTs = ts;
+      state.progress = (state.progress + dt * 0.14) % 1.0;
+      document.getElementById('progressSlider').value = state.progress;
+      renderAll();
+      playRaf = requestAnimationFrame(tick);
+    };
+    playRaf = requestAnimationFrame(tick);
+  } else if (playRaf) {
+    cancelAnimationFrame(playRaf);
+  }
+});
+
+document.querySelectorAll('.lang-btn').forEach(btn => {
+  btn.addEventListener('click', () => {
+    state.lang = btn.dataset.val;
+    applyLanguage();
+    renderAll();
+  });
+});
+
+document.querySelectorAll('.toggle-btn').forEach(btn => {
+  btn.addEventListener('click', () => {
+    state[btn.dataset.group] = btn.dataset.val;
+    updateToggleStyles();
+    renderAll();
+  });
+});
+
+document.querySelectorAll('.zoom-preset').forEach(btn => {
+  btn.addEventListener('click', () => {
+    state.zoom = parseFloat(btn.dataset.zoom);
+    document.getElementById('zoomSlider').value = state.zoom;
+    renderAll();
+  });
+});
+
+['canvasMaster', 'canvasCurrent', 'canvasPlanC', 'canvasPlanA', 'canvasPlanB'].forEach(id => {
+  const el = document.getElementById(id);
+  let dragging = false, lastX = 0, lastY = 0;
+  el.addEventListener('pointerdown', e => {
+    dragging = true; lastX = e.clientX; lastY = e.clientY;
+    el.setPointerCapture(e.pointerId);
+  });
+  el.addEventListener('pointermove', e => {
+    if (!dragging) return;
+    const dx = e.clientX - lastX, dy = e.clientY - lastY;
+    lastX = e.clientX; lastY = e.clientY;
+    const mpp = getMetersPerPoint(state.zoom);
+    state.panX -= dx * mpp;
+    state.panY += dy * mpp;
+    renderAll();
+  });
+  el.addEventListener('pointerup', () => { dragging = false; });
+  el.addEventListener('pointercancel', () => { dragging = false; });
+  el.addEventListener('wheel', e => {
+    e.preventDefault();
+    const delta = -e.deltaY * 0.004;
+    state.zoom = Math.max(13.2, Math.min(18.8, state.zoom + delta));
+    document.getElementById('zoomSlider').value = state.zoom;
+    renderAll();
+  }, { passive: false });
+});
+
+window.addEventListener('themechange', renderAll);
+
+applyLanguage();
+updateToggleStyles();
+renderAll();
+</script>
+</body>
+</html>
